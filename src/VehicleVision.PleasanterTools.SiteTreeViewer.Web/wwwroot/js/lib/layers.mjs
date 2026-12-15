@@ -1,0 +1,67 @@
+// レイヤーの画面側の登録。サーバー側の定義（/api/layers）と、同じ ID で結びつく。
+// 新しいレイヤーは registerLayer を 1 回呼ぶだけ（ベースのツリーは触らない。_documents/レイヤーの足し方.md）。
+
+const registry = new Map();
+
+/**
+ * @param {{id:string, legend?:{icon:string,text:string}[]}} definition
+ *   legend: 凡例の項目（HTML に出す。アイコンと文言）。印の描画（まとまり・枝・ピル・丸印・薄く）は、サーバーが返す NodeMark の項目で決まる。
+ */
+export function registerLayer(definition) {
+  if (!definition?.id) {
+    throw new Error('layer id is required');
+  }
+  registry.set(definition.id, { legend: [], ...definition });
+}
+
+export function getLayerUi(id) {
+  return registry.get(id) ?? { id, legend: [] };
+}
+
+/** 複数レイヤーの印を、有効にした順に重ねて 1 サイト分へ合成する（後のレイヤーが、同じ項目を上書き）。 */
+export function mergeMarks(marks) {
+  const merged = { subLabels: [], badges: [] };
+  for (const m of marks) {
+    if (!m) {
+      continue;
+    }
+    if (m.subLabel) {
+      merged.subLabels.push(m.subLabel);
+    }
+    if (m.badge) {
+      merged.badges.push(m.badge);
+    }
+    for (const key of ['group', 'branch', 'branchSymbol', 'branchSymbolLabel', 'corner']) {
+      if (m[key] != null) {
+        merged[key] = m[key];
+      }
+    }
+    if (m.dim) {
+      merged.dim = true;
+    }
+  }
+  return merged;
+}
+
+registerLayer({
+  id: 'inheritance',
+  legend: [
+    { icon: 'horizontal_rule', text: '実線（太め）＝承継元の色で、権限を承継している枝' },
+    { icon: 'more_horiz', text: '灰色の点線＝独自の権限を持つサイトの枝' },
+    { icon: 'content_cut', text: '親の承継を切っている（独自の権限を持つ）。枝に ✂' },
+    { icon: 'north_east', text: '親とは別のサイトから承継している。枝に ↗' },
+    { icon: 'help', text: '承継元が見つからない。枝に ？' },
+  ],
+});
+registerLayer({
+  id: 'permissions',
+  legend: [{ icon: 'key', text: '「権限 N」＝ 独自の権限の行数。クリックで中身を詳細欄に出す' }],
+});
+registerLayer({
+  id: 'access',
+  legend: [
+    { icon: 'check', text: 'チェック ＝ アクセス可（読み取りできる）' },
+    { icon: 'lock', text: 'ロック ＝ アクセス不可（薄く表示）' },
+    { icon: 'help', text: '判定できない（承継元が見つからない）' },
+  ],
+});

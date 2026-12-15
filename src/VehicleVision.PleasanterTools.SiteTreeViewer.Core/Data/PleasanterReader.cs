@@ -1,0 +1,77 @@
+using System.Data.Common;
+using Dapper;
+using VehicleVision.PleasanterTools.Core.Data;
+
+namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
+
+/// <summary>
+/// Pleasanter の DB を読む実装。呼び出しごとに接続を開き、<b>読み取り専用のトランザクション</b>の中で SELECT だけを発行する。
+/// </summary>
+public sealed class PleasanterReader : IPleasanterReader
+{
+    private readonly DbConnectionFactory _factory;
+    private readonly PleasanterSql _sql;
+
+    public PleasanterReader(PleasanterOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _sql = new PleasanterSql(options);
+        _factory = new DbConnectionFactory(options.Provider, options.ConnectionString);
+    }
+
+    public Task<IReadOnlyList<SiteNode>> GetSitesAsync(CancellationToken cancellationToken) =>
+        QueryAsync<SiteNode>(_sql.Sites, null, cancellationToken);
+
+    public Task<IReadOnlyList<SiteInheritance>> GetInheritancesAsync(CancellationToken cancellationToken) =>
+        QueryAsync<SiteInheritance>(_sql.Inheritances, null, cancellationToken);
+
+    public Task<IReadOnlyList<PermissionRow>> GetSitePermissionsAsync(CancellationToken cancellationToken) =>
+        QueryAsync<PermissionRow>(_sql.SitePermissions, null, cancellationToken);
+
+    public Task<IReadOnlyList<DeptInfo>> GetDeptsAsync(CancellationToken cancellationToken) =>
+        QueryAsync<DeptInfo>(_sql.Depts, null, cancellationToken);
+
+    public Task<IReadOnlyList<GroupInfo>> GetGroupsAsync(CancellationToken cancellationToken) =>
+        QueryAsync<GroupInfo>(_sql.Groups, null, cancellationToken);
+
+    public Task<IReadOnlyList<UserInfo>> GetUsersAsync(CancellationToken cancellationToken) =>
+        QueryAsync<UserInfo>(_sql.Users, null, cancellationToken);
+
+    public Task<IReadOnlyList<GroupMember>> GetGroupMembersAsync(CancellationToken cancellationToken) =>
+        QueryAsync<GroupMember>(_sql.GroupMembers, null, cancellationToken);
+
+    public Task<IReadOnlyList<SiteSettingsRaw>> GetLinkCandidatesAsync(CancellationToken cancellationToken) =>
+        QueryAsync<SiteSettingsRaw>(_sql.LinkCandidates, null, cancellationToken);
+
+    public async Task<IReadOnlySet<long>> GetDeletedSiteIdsAsync(
+        IReadOnlyCollection<long> siteIds,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(siteIds);
+        if (siteIds.Count == 0)
+        {
+            return new HashSet<long>();
+        }
+
+        var rows = await QueryAsync<long>(_sql.DeletedSites, new { ids = siteIds.ToArray() }, cancellationToken).ConfigureAwait(false);
+        return rows.ToHashSet();
+    }
+
+    private async Task<IReadOnlyList<T>> QueryAsync<T>(string sql, object? parameters, CancellationToken cancellationToken)
+    {
+        await using DbConnection connection = _factory.Create();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        // 万一、SELECT 以外が混ざっても書き込めないよう、DB 側でも読み取り専用にする
+        await connection.ExecuteAsync(new CommandDefinition(
+            "SET TRANSACTION READ ONLY",
+            transaction: transaction,
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
+        var rows = await connection.QueryAsync<T>(new CommandDefinition(
+            sql,
+            parameters,
+            transaction,
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
+        return rows.AsList();
+    }
+}
