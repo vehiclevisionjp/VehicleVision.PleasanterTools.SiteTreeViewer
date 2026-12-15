@@ -683,6 +683,7 @@ async function showSession() {
     }
     $('session-user').textContent = me.loginId;
     $('session').hidden = false;
+    $('account').hidden = !me.account;
     $('logout').addEventListener('click', async () => {
       const response = await fetch('auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       let to = 'login/';

@@ -33,5 +33,26 @@ internal static class AuditActions
     public const string SamlLogoutRejected = "auth.saml.logout.rejected";
     public const string SignOut = "auth.signout";
     public const string SessionEnded = "auth.session.ended";
+    public const string PasswordTotpReset = "auth.password.totp.reset";
+    public const string PasswordSetup = "auth.password.setup";
+    public const string PasswordSignIn = "auth.password.sign.in";
+    public const string PasswordFailed = "auth.password.failed";
+    public const string PasswordLocked = "auth.password.locked";
+    public const string PasswordTotpFailed = "auth.password.totp.failed";
+    public const string PasswordRecoveryUsed = "auth.password.recovery.used";
+    public const string PasswordRecoveryFailed = "auth.password.recovery.failed";
+    public const string PasswordChanged = "auth.password.changed";
+    public const string PasswordChangeFailed = "auth.password.change.failed";
+    public const string PasswordTotpEnrolled = "auth.password.totp.enrolled";
+    public const string PasswordTotpEnrollFailed = "auth.password.totp.enroll.failed";
+    public const string PasswordTotpDisabled = "auth.password.totp.disabled";
+    public const string PasswordTotpDisableFailed = "auth.password.totp.disable.failed";
+    public const string PasswordUserInvited = "auth.password.user.invited";
+    public const string PasswordUserDisabled = "auth.password.user.disabled";
+    public const string PasswordUserEnabled = "auth.password.user.enabled";
+    public const string PasswordUserUnlocked = "auth.password.user.unlocked";
+    public const string PasswordInvitationAccepted = "auth.password.invitation.accepted";
+    public const string PasswordInvitationFailed = "auth.password.invitation.failed";
+    public const string PasswordSessionRevoked = "auth.password.session.revoked";
 }
 

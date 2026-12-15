@@ -16,6 +16,21 @@ internal static class SessionCookies
     public static string? Read(HttpContext http) =>
         http.Request.Cookies.TryGetValue(AuthSettings.SessionCookieName, out var value) && !string.IsNullOrEmpty(value) ? value : null;
 
+    /// <summary>2 要素の途中（Pending）の cookie。<b>何も通さない</b>（ゲートは Session の種類だけを通す）。</summary>
+    public const string PendingCookieName = AuthSettings.OwnCookiePrefix + "_pending";
+
+    /// <summary>2 要素の登録し直しの途中の cookie（5 分）。</summary>
+    public const string ReenrollCookieName = AuthSettings.OwnCookiePrefix + "_reenroll";
+
+    public static void SetNamed(HttpContext http, AuthSettings settings, string name, string id, TimeSpan lifetime) =>
+        http.Response.Cookies.Append(name, id, Options(http, settings, lifetime));
+
+    public static void ClearNamed(HttpContext http, AuthSettings settings, string name) =>
+        http.Response.Cookies.Delete(name, Options(http, settings, null));
+
+    public static string? ReadNamed(HttpContext http, string name) =>
+        http.Request.Cookies.TryGetValue(name, out var value) && !string.IsNullOrEmpty(value) ? value : null;
+
     private static CookieOptions Options(HttpContext http, AuthSettings settings, TimeSpan? lifetime) => new()
     {
         HttpOnly = true,

@@ -1,0 +1,13 @@
+body.account { display: block; padding: 1.5rem 1rem 3rem; }
+body.account main { width: min(94vw, 46rem); margin: 0 auto; display: grid; gap: 1rem; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.top .btn { width: auto; }
+.panel { padding: 1.25rem 1.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.panel .form { max-width: 28rem; }
+.row { display: flex; gap: .75rem; }
+.row .btn { width: auto; }
+.list { margin: 0 0 1rem; padding: 0; list-style: none; display: grid; gap: .5rem; }
+.list li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; justify-content: space-between; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 8px; }
+.list .meta { color: var(--muted); font-size: .85rem; }
+.mini { padding: .3rem .7rem; border: 1px solid var(--accent); border-radius: 6px; background: transparent; color: var(--accent); font: inherit; font-size: .85rem; cursor: pointer; }
+.mini:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
