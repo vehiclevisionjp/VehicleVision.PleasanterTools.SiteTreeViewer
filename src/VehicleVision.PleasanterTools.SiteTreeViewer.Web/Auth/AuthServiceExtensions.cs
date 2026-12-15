@@ -28,7 +28,16 @@ internal static class AuthServiceExtensions
         services.AddSingleton(new AuthDatabaseInfo(provider, connectionString));
         services.AddSingleton<IDbConnectionFactory>(new DbConnectionFactory(provider, connectionString));
 
-        services.AddSingleton<ISecretCipher, UnconfiguredSecretCipher>();
+        // TOTP の共有鍵の暗号化。鍵は方式 2 で必須（起動の検査）。無いのに使われたら、止める
+        if (settings.Password.Enabled && settings.Password.SecretKey is { } key)
+        {
+            services.AddSingleton<ISecretCipher>(new SecretProtectorCipher(new VehicleVision.PleasanterTools.Core.Security.SecretProtector(key)));
+        }
+        else
+        {
+            services.AddSingleton<ISecretCipher, UnconfiguredSecretCipher>();
+        }
+
         services.AddSingleton<IAdminUserStore>(sp => new AdminUserStore(
             sp.GetRequiredService<IDbConnectionFactory>(),
             sp.GetRequiredService<ISecretCipher>(),
@@ -52,6 +61,25 @@ internal static class AuthServiceExtensions
             LoggerCategory = "VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth.PleasanterSessionVerifier",
         });
         services.AddSingleton<PleasanterSignIn>();
+
+        // ---- 方式 2: アプリ専用の管理者アカウント（パスワード・TOTP・復旧コード・招待・パスキー） ----
+        if (settings.Password.Enabled)
+        {
+            services.AddSingleton<IAdminInvitationStore, AdminInvitationStore>();
+            services.AddSingleton<PasswordAuthService>();
+            if (settings.Password.Passkey.Enabled)
+            {
+                services.AddSingleton<IAdminPasskeyStore, AdminPasskeyStore>();
+                services.AddSingleton<IAdminPasskeyChallengeStore, AdminPasskeyChallengeStore>();
+                services.AddSingleton<IPasskeyCredentialStore, PasskeyCredentialAdapter>();
+                services.AddSingleton<IPasskeyChallengeStore, PasskeyChallengeAdapter>();
+                services.AddSingleton<IPasskeyAccounts, PasskeyAccountAdapter>();
+                services.AddSingleton<IPasskeyAuditSink, PasskeyAuditAdapter>();
+                services.AddSingleton<IAdminPasskeyHost, PasskeyHost>();
+                services.AddAdminPasskeys(settings.Password.Passkey);
+            }
+        }
+
         return services;
     }
 
@@ -64,6 +92,15 @@ internal sealed class NoApiKeyConnectionSource : IPleasanterApiConnectionSource
 {
     public Task<PleasanterApiConnectionSettings> GetAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new PleasanterApiConnectionSettings(null, null));
+}
+
+/// <summary>Core.Web の <c>SecretProtector</c>（AES-GCM。文脈に束縛）を、Core.Data の窓口に合わせる。</summary>
+internal sealed class SecretProtectorCipher(VehicleVision.PleasanterTools.Core.Security.SecretProtector protector) : ISecretCipher
+{
+    public string Protect(string plaintext, string context) => protector.Protect(plaintext, context);
+
+    public string Unprotect(string protectedValue, string context) =>
+        protector.Unprotect(protectedValue, context) ?? throw new System.Security.Cryptography.CryptographicException("The secret could not be decrypted.");
 }
 
 /// <summary>TOTP の共有鍵を暗号化する鍵は、方式 2 で要る。まだ設定が無いのに使われたら、止める。</summary>

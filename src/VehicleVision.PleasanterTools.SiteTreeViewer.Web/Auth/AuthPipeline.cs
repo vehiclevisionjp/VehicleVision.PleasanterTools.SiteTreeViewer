@@ -17,7 +17,20 @@ internal static class AuthPipeline
         || path.Equals("/auth/methods", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/auth/pleasanter", StringComparison.OrdinalIgnoreCase)
         || path.Equals("/auth/logout", StringComparison.OrdinalIgnoreCase)
+        || IsPasswordAnonymousPath(path)
         || PathBaseMiddlewareProbe(path);
+
+    /// <summary>
+    /// 方式 2 の、ログイン前に呼ぶ入口。<b>各入口が自分で本人を確かめる</b>（途中の cookie・招待のトークン・初期設定のトークン）。
+    /// 上記以外の <c>/auth/password/*</c>（自分・利用者・パスキーの管理）は、ゲートがセッションを要求する。
+    /// </summary>
+    internal static bool IsPasswordAnonymousPath(PathString path) =>
+        path.Equals("/auth/password/status", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/auth/password/setup", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/auth/password/invitation/accept", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/auth/password/login", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/auth/password/me/totp/begin", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/auth/password/me/totp/complete", StringComparison.OrdinalIgnoreCase);
 
     private static bool PathBaseMiddlewareProbe(PathString path) =>
         path.Equals("/healthz", StringComparison.OrdinalIgnoreCase) || path.Equals("/ready", StringComparison.OrdinalIgnoreCase);

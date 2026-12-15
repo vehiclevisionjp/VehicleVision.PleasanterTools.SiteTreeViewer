@@ -54,8 +54,14 @@ public sealed record AuthSettings
     /// <summary>Pleasanter のログイン（方式 1）。</summary>
     public PleasanterSsoOptions Pleasanter { get; init; } = new(OwnCookiePrefix, AdminRoleNames);
 
+    /// <summary>アプリ専用の管理者アカウント（方式 2。パスワード・TOTP・復旧コード・パスキー・招待）。</summary>
+    public PasswordAuthOptions Password { get; init; } = new();
+
+    /// <summary>localhost の外から届く構成か（起動時に決まる。<see cref="Validate"/> の前に設定する）。</summary>
+    public bool Exposed { get; init; }
+
     /// <summary>有効な方式が 1 つ以上あるか。</summary>
-    public bool AnyMethodEnabled => Pleasanter.Enabled;
+    public bool AnyMethodEnabled => Pleasanter.Enabled || Password.Enabled;
 
     /// <summary>公開の経路で使う（Host の許可リスト・公開 URL）設定があるか。</summary>
     public bool HasPublicHosts => AllowedHosts.Count > 0;
@@ -104,6 +110,7 @@ public sealed record AuthSettings
             Transport = TransportSecurityOptions.FromConfiguration(configuration, AllowInsecureTransportSetting),
             Pleasanter = PleasanterSsoOptions.FromValues(
                 Get, new PleasanterSsoSettingKeys(Prefix), OwnCookiePrefix, [AdminRoleNames], AdminRoleNames),
+            Password = PasswordAuthOptions.FromConfiguration(configuration),
         };
     }
 
@@ -128,7 +135,7 @@ public sealed record AuthSettings
 
         if (Enabled && !AnyMethodEnabled)
         {
-            errors.Add($"{EnabledSetting}=true requires at least one sign-in method (for example {Prefix}PLEASANTERSSO_ENABLED=true).");
+            errors.Add($"{EnabledSetting}=true requires at least one sign-in method (for example {Prefix}PLEASANTERSSO_ENABLED=true or {PasswordAuthOptions.EnabledSetting}=true).");
         }
 
         if (exposed)
@@ -166,6 +173,12 @@ public sealed record AuthSettings
         if (Pleasanter.Enabled && pleasanterTenantId is null)
         {
             errors.Add($"{Prefix}PLEASANTERSSO_ENABLED=true requires {PleasanterOptions.TenantSetting} (only one tenant is supported; the signed-in user must be a tenant administrator of it).");
+        }
+
+        errors.AddRange(Password.Validate(exposed));
+        if (!Enabled && Password.Enabled)
+        {
+            errors.Add($"{PasswordAuthOptions.EnabledSetting}=true requires {EnabledSetting}=true.");
         }
 
         return errors;
