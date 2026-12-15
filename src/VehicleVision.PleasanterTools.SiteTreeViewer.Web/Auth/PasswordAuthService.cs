@@ -781,4 +781,28 @@ internal sealed class PasswordAuthService(
         await audit.WriteAsync(http, AuditActions.PasswordUserUnlocked, true, me.LoginId, target.LoginId).ConfigureAwait(false);
         return Results.NoContent();
     }
+
+    /// <summary>ほかの管理者の 2 要素（TOTP）を解除する（認証アプリと復旧コードを失くした人の救済）。自分では使えない（自分の解除は、パスワードの再確認つきの入口）。その人のセッションは失効する。</summary>
+    public async Task<IResult> ResetTotpAsync(HttpContext http, Guid id, CancellationToken ct)
+    {
+        if (CurrentOf(http) is not { } me)
+        {
+            return LoginRequired();
+        }
+
+        if (id == me.UserId)
+        {
+            return Error(StatusCodes.Status409Conflict, "cannot-reset-self");
+        }
+
+        if (await users.FindByIdAsync(id, ct).ConfigureAwait(false) is not { } target)
+        {
+            return Error(StatusCodes.Status404NotFound, "not-found");
+        }
+
+        await users.DisableTotpAsync(id, ct).ConfigureAwait(false);
+        await sessions.DeleteForUserAsync(id, null, ct).ConfigureAwait(false);
+        await audit.WriteAsync(http, AuditActions.PasswordTotpReset, true, me.LoginId, target.LoginId).ConfigureAwait(false);
+        return Results.NoContent();
+    }
 }

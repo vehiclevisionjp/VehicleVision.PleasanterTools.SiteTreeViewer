@@ -461,6 +461,27 @@ public sealed class PasswordAuthTests
     }
 
     [Fact]
+    public async Task Another_administrator_can_reset_a_lost_second_factor_but_not_their_own()
+    {
+        using var app = new AppFixture(Settings());
+        var admin = await SignedInAsync(app);
+        var invite = await PwClient.JsonOf(await admin.PostAsync("/auth/password/users", new { loginId = "second" }));
+        var secondId = invite.GetProperty("id").GetString()!;
+        var second = Client(app);
+        await second.PostAsync("/auth/password/invitation/accept", new { token = invite.GetProperty("invitation").GetProperty("token").GetString(), password = "invitee-password-1" });
+        await second.LoginAsync("second", "invitee-password-1");
+        await second.EnrollTotpAsync("invitee-password-1");
+
+        var myId = (await PwClient.JsonOf(await admin.GetAsync("/auth/password/me"))).GetProperty("id").GetString();
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"/auth/password/users/{myId}/totp/reset")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/auth/password/users/{secondId}/totp/reset")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await second.ApiStatusAsync());
+
+        var relogin = Client(app);
+        Assert.Equal("done", (await PwClient.JsonOf(await relogin.LoginAsync("second", "invitee-password-1"))).GetProperty("step").GetString());
+    }
+
+    [Fact]
     public async Task The_last_administrator_cannot_be_disabled()
     {
         using var app = new AppFixture(Settings());
@@ -525,5 +546,44 @@ public sealed class PasswordAuthTests
             var anonymous = await app.NewClient().PostAsJsonAsync("/auth/password/me/passkeys/begin", new { password = "x" });
             Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task A_passkey_can_be_registered_and_used_to_sign_in_with_a_virtual_authenticator()
+    {
+        using var app = new AppFixture(Settings(s => s["SITETREEVIEWER_ADMIN_PASSKEY"] = "true"));
+        var admin = await SignedInAsync(app);
+        var authenticator = new VehicleVision.PleasanterTools.Core.Web.Testing.VirtualPasskeyAuthenticator();
+        const string origin = "http://localhost";
+
+        // 登録は、パスワードの再確認つき
+        var denied = await admin.PostAsync("/auth/password/me/passkeys/begin", new { password = "wrong-password-123" });
+        Assert.NotEqual(HttpStatusCode.OK, denied.StatusCode);
+        var begin = await admin.PostAsync("/auth/password/me/passkeys/begin", new { password = PwClient.Password });
+        Assert.Equal(HttpStatusCode.OK, begin.StatusCode);
+        var credential = JsonDocument.Parse(authenticator.Create(await begin.Content.ReadAsStringAsync(), origin)).RootElement.Clone();
+        var complete = await admin.PostAsync("/auth/password/me/passkeys/complete", new { credential, name = "test key" });
+        Assert.Equal(HttpStatusCode.OK, complete.StatusCode);
+        var list = await PwClient.JsonOf(await admin.GetAsync("/auth/password/me/passkeys"));
+        Assert.Equal("test key", list.GetProperty("passkeys")[0].GetProperty("name").GetString());
+
+        // パスワードなしで入れる。2 要素（TOTP）を登録していても、途中（Pending）を経ない
+        await admin.EnrollTotpAsync();
+        var client = Client(app);
+        var options = await client.PostAsync("/auth/password/login/passkey/begin");
+        Assert.Equal(HttpStatusCode.OK, options.StatusCode);
+        var assertion = JsonDocument.Parse(authenticator.Get(await options.Content.ReadAsStringAsync(), origin)).RootElement.Clone();
+        var done = await client.PostAsync("/auth/password/login/passkey/complete", new { credential = assertion });
+        Assert.Equal(HttpStatusCode.OK, done.StatusCode);
+        Assert.True(client.Has("sitetreeviewer_session"));
+        Assert.NotEqual(HttpStatusCode.Unauthorized, await client.ApiStatusAsync());
+        Assert.Equal("passkey", (await PwClient.JsonOf(await client.GetAsync("/auth/password/me"))).GetProperty("via").GetString());
+
+        // 壊れた署名・別の origin は通らない
+        var again = Client(app);
+        var options2 = await again.PostAsync("/auth/password/login/passkey/begin");
+        var bad = JsonDocument.Parse(authenticator.Get(await options2.Content.ReadAsStringAsync(), origin, new VehicleVision.PleasanterTools.Core.Web.Testing.VirtualPasskeyAuthenticator.Tamper { BreakSignature = true })).RootElement.Clone();
+        Assert.NotEqual(HttpStatusCode.OK, (await again.PostAsync("/auth/password/login/passkey/complete", new { credential = bad })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await again.ApiStatusAsync());
     }
 }

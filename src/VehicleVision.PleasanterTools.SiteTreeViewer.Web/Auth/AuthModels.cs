@@ -28,6 +28,7 @@ internal static class AuditActions
     public const string PleasanterRegistered = "auth.pleasanter.registered";
     public const string SignOut = "auth.signout";
     public const string SessionEnded = "auth.session.ended";
+    public const string PasswordTotpReset = "auth.password.totp.reset";
     public const string PasswordSetup = "auth.password.setup";
     public const string PasswordSignIn = "auth.password.sign.in";
     public const string PasswordFailed = "auth.password.failed";

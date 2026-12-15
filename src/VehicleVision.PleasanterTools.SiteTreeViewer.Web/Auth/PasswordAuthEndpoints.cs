@@ -53,6 +53,7 @@ internal static class PasswordAuthEndpoints
         group.MapPost("/users/{id:guid}/invite", (Guid id, HttpContext h, PasswordAuthService s, CancellationToken ct) => s.ReinviteAsync(h, id, ct));
         group.MapPost("/users/{id:guid}/disable", (Guid id, HttpContext h, PasswordAuthService s, CancellationToken ct) => s.SetDisabledAsync(h, id, true, ct));
         group.MapPost("/users/{id:guid}/enable", (Guid id, HttpContext h, PasswordAuthService s, CancellationToken ct) => s.SetDisabledAsync(h, id, false, ct));
+        group.MapPost("/users/{id:guid}/totp/reset", (Guid id, HttpContext h, PasswordAuthService s, CancellationToken ct) => s.ResetTotpAsync(h, id, ct));
         group.MapPost("/users/{id:guid}/unlock", (Guid id, HttpContext h, PasswordAuthService s, CancellationToken ct) => s.UnlockAsync(h, id, ct));
 
         // ---- パスキー（Core.Web の口。有効なときだけ）----

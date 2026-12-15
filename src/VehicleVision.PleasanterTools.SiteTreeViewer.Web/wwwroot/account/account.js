@@ -113,6 +113,14 @@ async function loadUsers() {
     if (u.locked) {
       buttons.push(mini('締め出しを解く', async () => (await call(`users/${u.id}/unlock`, 'POST', {})).ok && loadUsers()));
     }
+    if (u.id !== me.id && u.totpEnabled) {
+      buttons.push(mini('2 要素を解除', async () => {
+        if (confirm(`${u.loginId} の 2 要素認証を解除します（ログイン中の端末も終わります）。よろしいですか？`)) {
+          const d = await call(`users/${u.id}/totp/reset`, 'POST', {});
+          d.ok ? loadUsers() : fail(d);
+        }
+      }));
+    }
     if (u.id !== me.id) {
       buttons.push(mini(u.isDisabled ? '有効にする' : '止める', async () => {
         const d = await call(`users/${u.id}/${u.isDisabled ? 'enable' : 'disable'}`, 'POST', {});
