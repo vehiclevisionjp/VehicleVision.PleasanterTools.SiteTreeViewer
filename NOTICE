@@ -18,8 +18,8 @@ https://github.com/Implem/Implem.Pleasanter
 .NET — MIT
 https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
 
-当社の共通部品（Core が NuGet で参照する DB アクセス層）:
-VehicleVision.PleasanterTools.Core.Data 0.6.0 — 当社（AGPL-3.0-or-later と商用のデュアル。条件は同リポジトリの LICENSING.md）
+当社の共通部品（Core が NuGet で参照する DB アクセス層と、認証などの Web 層）:
+VehicleVision.PleasanterTools.Core.Data 0.6.0・VehicleVision.PleasanterTools.Core.Web 0.6.0（推移的に Core.Security 0.6.0）— 当社（AGPL-3.0-or-later と商用のデュアル。条件は同リポジトリの LICENSING.md）
 https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
 PleasanterTools 内の組み込みは、呼び出し元と一体として扱う（LICENSING.md の core マーカーを参照）。
 Core.Data が推移的に伴う依存（packages.lock.json）:
@@ -35,6 +35,12 @@ Core.Data が推移的に伴う依存（packages.lock.json）:
   Microsoft.Extensions.DependencyInjection・同 Abstractions・Logging.Abstractions 11.0.0 — MIT
   Microsoft.Bcl.Cryptography — MIT（Core.csproj で 10.0.16 に固定。10.0.15 の脆弱性 GHSA-jhxf-6qff-p2jg を避けるため）
   System.Configuration.ConfigurationManager・System.Security.Cryptography.Pkcs・同 ProtectedData・System.Diagnostics.DiagnosticSource・System.ComponentModel.Annotations・Microsoft.SqlServer.Server — MIT
+Core.Web が推移的に伴う依存（認証の第 2 段階、Issue #3 で追加。packages.lock.json）:
+  Fido2・Fido2.Models 4.3.3 — MIT — https://www.nuget.org/packages/Fido2
+  Otp.NET 1.4.1 — MIT — https://www.nuget.org/packages/Otp.NET
+  NSec.Cryptography 25.4.0 — MIT。libsodium 1.0.20.1 — ISC — https://www.nuget.org/packages/NSec.Cryptography
+  Microsoft.IdentityModel.Abstractions・JsonWebTokens・Logging・Tokens 8.2.0 — MIT
+  Microsoft.Bcl.Memory 9.0.14・Microsoft.Bcl.TimeProvider 8.0.1 — MIT
   （参照日 2026-12-15。各パッケージの licenseExpression は nuspec で確認する）
 
 画面の同梱アセット（wwwroot に版を固定して置く。CDN は使わない）:
@@ -52,6 +58,8 @@ xunit.runner.visualstudio — Apache-2.0
 https://github.com/xunit/visualstudio.xunit/blob/main/License.txt
 coverlet.collector — MIT
 https://github.com/coverlet-coverage/coverlet/blob/master/LICENSE
+Microsoft.AspNetCore.Mvc.Testing — MIT（Web のテスト。認証の統合テスト）
+https://github.com/dotnet/aspnetcore/blob/main/LICENSE.txt
 
 推移的依存と実際の版は各プロジェクトの packages.lock.json に記録する。
 

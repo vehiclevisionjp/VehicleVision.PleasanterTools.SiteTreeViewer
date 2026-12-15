@@ -20,7 +20,7 @@ public sealed class PleasanterSqlTests
     public void 発行するSQLは_すべてSELECTだけ()
     {
         var sql = Sql(tenant: 1);
-        string[] all = [sql.Sites, sql.Inheritances, sql.SitePermissions, sql.Depts, sql.Groups, sql.Users, sql.GroupMembers, sql.LinkCandidates, sql.DeletedSites];
+        string[] all = [sql.Sites, sql.Inheritances, sql.SitePermissions, sql.Depts, sql.Groups, sql.Users, sql.GroupMembers, sql.LinkCandidates, sql.DeletedSites, sql.UserAdmin];
         Assert.All(all, s =>
         {
             Assert.StartsWith("SELECT ", s, StringComparison.Ordinal);
@@ -29,6 +29,16 @@ public sealed class PleasanterSqlTests
                 Assert.DoesNotContain(word, s, StringComparison.OrdinalIgnoreCase);
             }
         });
+    }
+
+    [Fact]
+    public void 管理者の判定のSQLは_パスワードの列を選ばず_設定したテナントに絞る()
+    {
+        var sql = Sql(tenant: 7).UserAdmin;
+        Assert.Contains("\"TenantManager\"", sql, StringComparison.Ordinal);
+        Assert.Contains("WHERE \"UserId\" = @userId AND \"TenantId\" = 7", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("Password", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("ApiKey", sql, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

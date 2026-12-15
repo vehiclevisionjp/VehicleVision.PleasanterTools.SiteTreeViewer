@@ -12,7 +12,7 @@ Pleasanter のサイトツリー（親子）を土台に、サイトごとの設
 - ツリーの開閉・検索は、どのレイヤーでも変わりません
 
 - 点検ビューで、リンク切れ（存在しない・削除済みのリンク先）と、設定を読めないサイトを一覧できます
-- 既定は **localhost だけ** で待ち受けます。認証はまだありません（別 Issue）
+- 既定は **localhost だけ** で待ち受けます。localhost の外へ出すときは **認証が必須** です（Pleasanter にログイン済みのテナント管理者だけ。[認証の運用手順書](_documents/認証の運用手順書.md)）。認証の設定がそろわない非 localhost の起動は失敗します
 
 ## 動かす
 
@@ -26,6 +26,7 @@ dotnet run --project src/VehicleVision.PleasanterTools.SiteTreeViewer.Web
 
 - 対応する DB は PostgreSQL（SQL Server・MySQL は未対応）。暗号化されていない接続は止まります
 - そのほかの設定: `SITETREEVIEWER_PLEASANTER_SCHEMA`（既定 `Implem.Pleasanter`）・`SITETREEVIEWER_PLEASANTER_TENANT_ID`・`ASPNETCORE_URLS`
+- 認証（Pleasanter と同じドメインのリバースプロキシ配下で公開する構成・設定の一覧・トラブルシュート）は [認証の運用手順書](_documents/認証の運用手順書.md)。認証用の保存先は Pleasanter の DB とは別（既定は SQLite）
 - レイヤーを足すには [レイヤーの足し方](_documents/レイヤーの足し方.md)
 
 設計は [アーキテクチャ方針](_documents/アーキテクチャ方針.md)、開発は [開発ガイド](_documents/開発ガイド.md) と [開発運用](_documents/開発運用.md) を参照してください。

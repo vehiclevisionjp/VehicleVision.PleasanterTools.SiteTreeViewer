@@ -40,6 +40,11 @@ const typeInfo = (t) => TYPE_INFO[t] ?? { icon: 'description', label: t };
 
 async function getJson(path) {
   const response = await fetch(path, { headers: { Accept: 'application/json' } });
+  if (response.status === 401) {
+    // セッションが切れた（認証が有効なとき）。ログイン画面へ戻る
+    location.replace('login/');
+    throw new Error('401');
+  }
   if (!response.ok) {
     let message = `${response.status}`;
     try {
@@ -61,7 +66,7 @@ function setStatus(text, isError = false) {
 // ---- 起動 ----------------------------------------------------------------
 async function boot() {
   try {
-    const [views, tree, layers] = await Promise.all([getJson('/api/views'), getJson('/api/tree'), getJson('/api/layers')]);
+    const [views, tree, layers] = await Promise.all([getJson('api/views'), getJson('api/tree'), getJson('api/layers')]);
     renderViews(views);
     state.layerDefs = layers;
     renderLayerButtons();
@@ -132,7 +137,7 @@ async function toggleLayer(id) {
 async function ensureUsers() {
   if (!state.users) {
     try {
-      state.users = await getJson('/api/users');
+      state.users = await getJson('api/users');
     } catch (error) {
       state.users = [];
       setStatus(`利用者の一覧を読めませんでした: ${error.message}`, true);
@@ -145,7 +150,7 @@ async function loadLayer(entry) {
   refreshLayers();
   try {
     const query = new URLSearchParams(entry.params).toString();
-    entry.result = await getJson(`/api/layers/${encodeURIComponent(entry.id)}${query ? `?${query}` : ''}`);
+    entry.result = await getJson(`api/layers/${encodeURIComponent(entry.id)}${query ? `?${query}` : ''}`);
     setStatus('');
   } catch (error) {
     entry.result = null;
@@ -637,7 +642,7 @@ async function loadInspection() {
   }
   box.innerHTML = '<p role="status">読み込み中</p>';
   try {
-    state.linksReport = await getJson('/api/links');
+    state.linksReport = await getJson('api/links');
   } catch (error) {
     box.innerHTML = `<div class="vv-alert vv-alert-danger" role="alert">点検の読み込みに失敗しました: ${esc(error.message)}</div>`;
     return;
@@ -665,4 +670,27 @@ async function loadInspection() {
   };
 }
 
+// 認証が有効なら、ログイン中の名前とログアウトを出す
+async function showSession() {
+  try {
+    const response = await fetch('auth/me', { headers: { Accept: 'application/json' } });
+    if (!response.ok) {
+      return;
+    }
+    const me = await response.json();
+    if (!me.enabled) {
+      return;
+    }
+    $('session-user').textContent = me.loginId;
+    $('session').hidden = false;
+    $('logout').addEventListener('click', async () => {
+      await fetch('auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      location.replace('login/');
+    });
+  } catch {
+    /* 表示だけの補助 */
+  }
+}
+
+showSession();
 boot();
