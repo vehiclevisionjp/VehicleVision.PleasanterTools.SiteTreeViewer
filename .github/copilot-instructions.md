@@ -15,7 +15,7 @@
    Manual・Overview の参照用リポジトリもサブモジュールで追跡せず、`references.json` から必要時に取得する。
    private の取得は実行者本人の認証を使い、参照更新用 bot の App は使わない。
 7. API キーとパスワードはコード・設定ファイル・ログ・公開ファイル・ブラウザへ出さない。環境変数か Git 管理外の設定から読む。未検証を動作済みとして説明しない。
-8. 依存 OSS は寛容ライセンス（MIT / BSD 系 / Apache-2.0）に限定する。追加時にライセンスを一次情報で確認し、NOTICE とロックファイルを更新する。GPL・AGPL・LGPL などのコピーレフトの依存が入ると商用側を提供できなくなるため。ただし、当社の共通部品（Core・DotNetClient）は、VehicleVision.PleasanterTools のツールが組み込む場合に呼び出し元と一体として扱うため例外とする（LICENSING.md の `core`・`dotnetclient`）。
+8. 依存 OSS は寛容ライセンス（MIT / BSD 系 / Apache-2.0）に限定する。追加時にライセンスを一次情報で確認し、NOTICE とロックファイルを更新する。GPL・AGPL・LGPL などのコピーレフトの依存が入ると商用側を提供できなくなるため。ただし、当社の共通部品（Core・DotNetClient）は、VehicleVision.PleasanterTools のツールが組み込む場合に呼び出し元と一体として扱うため例外とする（LICENSING.md の `core`・`dotnetclient`。本ツールは Core.Data を使い、DotNetClient は使わない）。
 9. 作業前に [共通指示](../.github/copilot-instructions.md) の全文を読む。外部仕様は一次情報で確認し、出典と参照日を残す。
 10. README は利用者向けの取扱説明・製品説明の入口にする。ビルド・テスト・CI・エージェント運用など開発者向けの説明は [開発ガイド](../_documents/開発ガイド.md) と [開発運用](../_documents/開発運用.md) に分離する。
 11. `if` / `else` / `for` / `foreach` / `while` / `using` / `lock` などの本文の `{}` を省略しない（1 行で済む本文も同じ）。C# は `.editorconfig` とビルドで、TypeScript・Svelte は ESLint の `curly` で強制する。
@@ -26,7 +26,7 @@
 
 ## プロジェクト
 
-Pleasanter 向けツールのテンプレート。C#／.NET 10 で、標準 Web API を叩く別アプリとして作る。`src/*.Core` が NuGet の DotNetClient（Pleasanter API クライアント）の組み方、`src/*.Cli` が接続確認の CLI。新しいツールは [開発ガイド](../_documents/開発ガイド.md) の手順でこのテンプレートから作る。現状と未決定事項は [アーキテクチャ方針](../_documents/アーキテクチャ方針.md) を確認する。
+Pleasanter の DB を読み取り専用で読み、サイトツリーと権限の状態（承継・中身・利用者のアクセス）をレイヤーで重ねて描く Web アプリ。C#／.NET 10（ASP.NET Core の最小 API）と、ビルド不要の ES モジュール（UIkit 3・SVG）。`src/*.Core` が DB の読み取り・レイヤー・リンクの解釈、`src/*.Web` が API と画面。新しいレイヤーは [レイヤーの足し方](../_documents/レイヤーの足し方.md)。設計と未決定事項は [アーキテクチャ方針](../_documents/アーキテクチャ方針.md) を確認する。
 
 ## 作業の進め方
 

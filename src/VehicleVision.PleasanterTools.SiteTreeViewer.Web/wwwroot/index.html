@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>サイトツリービューア</title>
+  <script src="js/vendor/app-theme-init.js" data-key="vv-sitetreeviewer-theme"></script>
+  <link rel="stylesheet" href="vendor/uikit.min.css">
+  <link rel="stylesheet" href="css/uikit-theme-explicit.css">
+  <link rel="stylesheet" href="css/colors-explicit.css">
+  <link rel="stylesheet" href="css/app-base.css">
+  <link rel="stylesheet" href="css/app-fonts.css">
+  <link rel="stylesheet" href="css/app-icons.css">
+  <link rel="stylesheet" href="css/app-ui.css">
+  <link rel="stylesheet" href="css/app-layout.css">
+  <link rel="stylesheet" href="css/sitetree.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へ移動</a>
+  <header class="vv-header vv-app-header">
+    <span class="vv-brand"><span class="material-symbols-rounded" aria-hidden="true">account_tree</span><span>サイトツリービューア</span></span>
+    <nav class="vv-global-nav" id="views" aria-label="ビュー"></nav>
+    <div class="vv-header-tools">
+      <div class="vv-segmented" role="group" aria-label="表示テーマ">
+        <button type="button" data-theme-set="light" aria-pressed="true">ライト</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">ダーク</button>
+        <button type="button" data-theme-set="auto" aria-pressed="false">システム</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="stv-main">
+    <section id="view-tree" class="stv-view" aria-label="サイトツリー">
+      <div class="stv-toolbar">
+        <div class="stv-layers" role="group" aria-label="レイヤー（重ねる／外す）" id="layers"></div>
+        <label class="stv-search">
+          <span class="material-symbols-rounded" aria-hidden="true">search</span>
+          <span class="visually-hidden">サイトの検索</span>
+          <input class="vv-input" id="search" type="search" placeholder="サイト名・ID で検索" autocomplete="off">
+        </label>
+        <span class="stv-search-count" id="search-count" aria-live="polite"></span>
+        <div class="stv-zoom" role="group" aria-label="表示">
+          <button type="button" class="vv-btn vv-btn-sm" id="zoom-out" aria-label="縮小" title="縮小"><span class="material-symbols-rounded" aria-hidden="true">remove</span></button>
+          <button type="button" class="vv-btn vv-btn-sm" id="zoom-in" aria-label="拡大" title="拡大"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
+          <button type="button" class="vv-btn vv-btn-sm" id="zoom-fit" aria-label="全体を表示" title="全体を表示"><span class="material-symbols-rounded" aria-hidden="true">fit_screen</span></button>
+          <button type="button" class="vv-btn vv-btn-sm" id="expand-all" aria-label="すべて開く" title="すべて開く"><span class="material-symbols-rounded" aria-hidden="true">unfold_more</span></button>
+          <button type="button" class="vv-btn vv-btn-sm" id="collapse-all" aria-label="深さ 2 までに閉じる" title="深さ 2 までに閉じる"><span class="material-symbols-rounded" aria-hidden="true">unfold_less</span></button>
+        </div>
+      </div>
+      <div class="stv-layer-options" id="layer-options" hidden></div>
+      <div class="stv-legend" id="legend" aria-label="凡例" hidden></div>
+      <div class="stv-canvas-wrap">
+        <svg id="canvas" class="stv-canvas" role="group" aria-label="サイトツリーの樹形図" tabindex="0"></svg>
+        <p class="stv-status" id="status" role="status" aria-live="polite">読み込み中</p>
+      </div>
+      <section class="stv-detail" id="detail" aria-label="サイトの詳細" aria-live="polite">
+        <p class="stv-detail-empty">サイトのカードを選ぶと、ここに詳細を出します。</p>
+      </section>
+    </section>
+
+    <section id="view-inspection" class="stv-view" aria-label="点検" hidden>
+      <div class="vv-page-head">
+        <div><h1>点検</h1><p class="vv-page-description">リンク切れ（リンク先のサイトが存在しない・削除済み）と、設定を読めないサイト。</p></div>
+      </div>
+      <div id="inspection"></div>
+    </section>
+  </main>
+
+  <script src="vendor/uikit.min.js"></script>
+  <script src="js/vendor/app-theme.js" data-key="vv-sitetreeviewer-theme"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

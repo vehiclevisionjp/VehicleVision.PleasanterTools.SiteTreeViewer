@@ -3,13 +3,30 @@
 Pleasanter のサイトツリー（親子）を土台に、サイトごとの設定を「レイヤー」として重ねて見せる Web アプリです。
 最初のレイヤーは権限の承継状態・権限の中身で、どのサイトがどのサイトの権限を引き継いでいるかを樹形図で確認できます。
 
-> 状態: 開発中（最初の動く版を準備しています）。リリースはまだありません。
+> 状態: 開発中（最初の動く版）。リリースはまだありません。
 
 ## できること（予定を含む）
 
 - Pleasanter の DB を **読み取り専用** で読み、サイトツリーを上から下への樹形図で表示します
 - レイヤー（承継状態・権限の中身・利用者のアクセスなど）を、ボタンで重ねたり外したりできます
 - ツリーの開閉・検索は、どのレイヤーでも変わりません
+
+- 点検ビューで、リンク切れ（存在しない・削除済みのリンク先）と、設定を読めないサイトを一覧できます
+- 既定は **localhost だけ** で待ち受けます。認証はまだありません（別 Issue）
+
+## 動かす
+
+読み取り専用の DB ロールを用意し、接続文字列を環境変数で渡します（コミットしないでください）。
+
+```sh
+export SITETREEVIEWER_DB_CONNECTIONSTRING='Host=...;Database=Implem.Pleasanter;Username=...;Password=...;SSL Mode=VerifyFull'
+dotnet run --project src/VehicleVision.PleasanterTools.SiteTreeViewer.Web
+# → http://127.0.0.1:5280
+```
+
+- 対応する DB は PostgreSQL（SQL Server・MySQL は未対応）。暗号化されていない接続は止まります
+- そのほかの設定: `SITETREEVIEWER_PLEASANTER_SCHEMA`（既定 `Implem.Pleasanter`）・`SITETREEVIEWER_PLEASANTER_TENANT_ID`・`ASPNETCORE_URLS`
+- レイヤーを足すには [レイヤーの足し方](_documents/レイヤーの足し方.md)
 
 設計は [アーキテクチャ方針](_documents/アーキテクチャ方針.md)、開発は [開発ガイド](_documents/開発ガイド.md) と [開発運用](_documents/開発運用.md) を参照してください。
 
