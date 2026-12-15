@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <PackageReference Include="VehicleVision.PleasanterTools.Core.Web" Version="0.6.0" />
+    <PackageReference Include="ITfoxtec.Identity.Saml2" Version="4.22.3" />
+    <PackageReference Include="ITfoxtec.Identity.Saml2.MvcCore" Version="4.22.3" />
     <ProjectReference Include="..\VehicleVision.PleasanterTools.SiteTreeViewer.Core\VehicleVision.PleasanterTools.SiteTreeViewer.Core.csproj" />
   </ItemGroup>
 

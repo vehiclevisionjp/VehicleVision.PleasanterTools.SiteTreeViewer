@@ -54,13 +54,28 @@ public sealed record AuthSettings
     /// <summary>Pleasanter のログイン（方式 1）。</summary>
     public PleasanterSsoOptions Pleasanter { get; init; } = new(OwnCookiePrefix, AdminRoleNames);
 
+    /// <summary>SAML（方式 3）。IdP が証明するのは「その人が誰か」だけ。認可は本アプリの管理者の登録で行う。</summary>
+    public SamlOptions Saml { get; init; } = new(ViewerRoleName);
+
+    /// <summary>SAML の自動登録（JIT）を許可する所属を表す属性（クレーム）の名前。<see cref="SamlAllowedValues"/> と対で指定する。</summary>
+    public string SamlAllowedClaim { get; init; } = string.Empty;
+
+    /// <summary>SAML の自動登録を許可する所属の値。応答の <see cref="SamlAllowedClaim"/> がこのどれかを含むときだけ登録する。</summary>
+    public IReadOnlyList<string> SamlAllowedValues { get; init; } = [];
+
     /// <summary>有効な方式が 1 つ以上あるか。</summary>
-    public bool AnyMethodEnabled => Pleasanter.Enabled;
+    public bool AnyMethodEnabled => Pleasanter.Enabled || Saml.Enabled;
 
     /// <summary>公開の経路で使う（Host の許可リスト・公開 URL）設定があるか。</summary>
     public bool HasPublicHosts => AllowedHosts.Count > 0;
 
     private const string AdminRoleNames = "Administrator";
+
+    /// <summary>SAML の自動登録で付ける役割。<b>管理者（Administrator）は指定できない</b>（Core の決定 U8）。</summary>
+    public const string ViewerRoleName = "Viewer";
+
+    public const string SamlAllowedClaimSetting = Prefix + "SAML_ALLOWEDCLAIM";
+    public const string SamlAllowedValuesSetting = Prefix + "SAML_ALLOWEDVALUES";
 
     /// <summary>設定を読む。読めない値は <see cref="InvalidOperationException"/>。</summary>
     public static AuthSettings FromConfiguration(IConfiguration configuration)
@@ -104,6 +119,10 @@ public sealed record AuthSettings
             Transport = TransportSecurityOptions.FromConfiguration(configuration, AllowInsecureTransportSetting),
             Pleasanter = PleasanterSsoOptions.FromValues(
                 Get, new PleasanterSsoSettingKeys(Prefix), OwnCookiePrefix, [AdminRoleNames], AdminRoleNames),
+            Saml = SamlOptions.FromValues(Get, new SamlSettingKeys(Prefix), [ViewerRoleName], ViewerRoleName),
+            SamlAllowedClaim = Get(SamlAllowedClaimSetting)?.Trim() ?? string.Empty,
+            SamlAllowedValues = (Get(SamlAllowedValuesSetting) ?? string.Empty)
+                .Split([',', ';', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
         };
     }
 
@@ -128,7 +147,33 @@ public sealed record AuthSettings
 
         if (Enabled && !AnyMethodEnabled)
         {
-            errors.Add($"{EnabledSetting}=true requires at least one sign-in method (for example {Prefix}PLEASANTERSSO_ENABLED=true).");
+            errors.Add($"{EnabledSetting}=true requires at least one sign-in method (for example {Prefix}PLEASANTERSSO_ENABLED=true or {Prefix}SAML_ENABLED=true).");
+        }
+
+        if (Saml.Enabled)
+        {
+            if (!Enabled)
+            {
+                errors.Add($"{Prefix}SAML_ENABLED=true requires {EnabledSetting}=true.");
+            }
+
+            if (PublicBaseUrl is null)
+            {
+                errors.Add($"{Prefix}SAML_ENABLED=true requires {PublicBaseUrlSetting} (the assertion consumer service URL is built from it; the request's Host header is not trusted).");
+            }
+
+            if (Saml.UnknownUser == SamlUnknownUserPolicy.Register
+                && (SamlAllowedClaim.Length == 0 || SamlAllowedValues.Count == 0))
+            {
+                errors.Add(
+                    $"{Prefix}SAML_UNKNOWNUSER=Register requires {SamlAllowedClaimSetting} and {SamlAllowedValuesSetting} "
+                    + "(auto-registration is allowed only for the members of the listed groups or departments).");
+            }
+
+            if (Saml.UnknownUser != SamlUnknownUserPolicy.Register && (SamlAllowedClaim.Length > 0 || SamlAllowedValues.Count > 0))
+            {
+                errors.Add($"{SamlAllowedClaimSetting} and {SamlAllowedValuesSetting} are used only with {Prefix}SAML_UNKNOWNUSER=Register.");
+            }
         }
 
         if (exposed)
@@ -170,6 +215,10 @@ public sealed record AuthSettings
 
         return errors;
     }
+
+    /// <summary>SAML の ACS・メタデータ・SLO の URL を作る基点（公開 URL。サブパスは重ねない）。</summary>
+    public string SamlPublicUrl(string path) =>
+        (PathBase.ComposePublicUrl(PublicBaseUrl?.ToString()) ?? throw new InvalidOperationException($"{PublicBaseUrlSetting} is not set.")).TrimEnd('/') + path;
 
     private static bool ParseBool(string? value, string name)
     {

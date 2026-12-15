@@ -52,6 +52,9 @@ internal static class AuthServiceExtensions
             LoggerCategory = "VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth.PleasanterSessionVerifier",
         });
         services.AddSingleton<PleasanterSignIn>();
+
+        // ---- 方式 3: SAML（SP）。有効なときだけ使う ----
+        services.AddSingleton<SamlSignIn>();
         return services;
     }
 

@@ -7,6 +7,10 @@
     'not-logged-in': 'Pleasanter にログインしていません。先に Pleasanter にログインしてください。',
     forbidden: 'このアカウントでは使えません。テナント管理者のアカウントでログインしてください。',
     unavailable: 'ログインを確認できませんでした。しばらくしてからもう一度お試しください。',
+    'saml-invalid': 'SAML のログインを確認できませんでした。もう一度お試しください。続く場合は管理者に連絡してください。',
+    'saml-unknown-user': 'このアカウントは、本アプリの利用者として登録されていません。管理者に登録を依頼してください。',
+    'saml-disabled': 'このアカウントは無効になっています。',
+    'saml-forbidden': 'このアカウントでは、いまはログインできません。管理者に連絡してください。',
   };
   const message = document.getElementById('message');
   if (error && messages[error]) {
@@ -95,9 +99,9 @@
     document.getElementById('wait').hidden = true;
   }
 
-  // 戻り先が使える構成で、Pleasanter だけが有効なら、そのまま Pleasanter のログインへ進む（エラーで戻ったときは止まる）
+  // 戻り先が使える構成で、1 つの方式だけが有効なら、そのまま Pleasanter のログインへ進む（エラーで戻ったときは止まる）
   const only = info.methods.length === 1 ? info.methods[0] : null;
-  if (only && only.id === 'pleasanter' && only.returnSupported && !error) {
+  if (only && only.returnSupported && !error) {
     location.replace('../' + withNext(only.startPath));
   }
 })();
