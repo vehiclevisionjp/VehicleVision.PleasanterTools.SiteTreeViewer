@@ -3,8 +3,11 @@ using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Views;
+using VehicleVision.PleasanterTools.Core.Data;
+using VehicleVision.PleasanterTools.Core.Web;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 
-// 既定は localhost にだけ待ち受ける。認証は第 2 段階（Issue #3）。変えるときは --urls か ASPNETCORE_URLS
+// 既定は localhost にだけ待ち受ける。変えるとき（--urls か ASPNETCORE_URLS）は、認証が要る（Issue #3。起動の検査で、満たさなければ止まる）
 const string DefaultUrl = "http://127.0.0.1:5280";
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,25 +28,93 @@ catch (Exception ex) when (ex is InvalidOperationException or ArgumentException 
     return 2;
 }
 
+AuthSettings auth;
+try
+{
+    auth = AuthSettings.FromConfiguration(builder.Configuration);
+}
+catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+{
+    Console.Error.WriteLine($"Configuration error: {ex.Message}");
+    return 2;
+}
+
+// 安全側の起動検査: 認証を無効にできるのは localhost だけの待ち受けのときだけ。非 localhost は、認証・Host の許可リスト・HTTPS・転送ヘッダの設定がそろわなければ起動しない
+var listenUrls = ListenUrls.Split(builder.Configuration["urls"] ?? builder.Configuration["ASPNETCORE_URLS"]);
+if (listenUrls.Count == 0)
+{
+    listenUrls = [DefaultUrl];
+}
+
+var authErrors = auth.Validate(listenUrls, options.TenantId);
+if (authErrors.Count > 0)
+{
+    foreach (var error in authErrors)
+    {
+        Console.Error.WriteLine($"Configuration error: {error}");
+    }
+
+    return 2;
+}
+
+var loopbackOnly = ListenUrls.IsLoopbackOnly(listenUrls);
+
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
 builder.Services.AddSingleton(options);
-builder.Services.AddSingleton<IPleasanterReader>(_ => new PleasanterReader(options));
+// 読み取り専用の Pleasanter の DB。認証用の保存先（読み書きできる別の DB）とは別
+builder.Services.AddSingleton(new PleasanterReader(options));
+builder.Services.AddSingleton<IPleasanterReader>(sp => sp.GetRequiredService<PleasanterReader>());
+builder.Services.AddSingleton<IPleasanterAdminLookup>(sp => sp.GetRequiredService<PleasanterReader>());
+builder.Services.AddSiteTreeViewerAuth(builder.Configuration, builder.Environment.ContentRootPath, auth);
 builder.Services.AddSiteTreeViewerLayers();
 
 var app = builder.Build();
 
-var urls = app.Urls.Count > 0 ? app.Urls : [DefaultUrl];
-var loopbackOnly = urls.All(url => Uri.TryCreate(url.Replace("*", "localhost", StringComparison.Ordinal), UriKind.Absolute, out var uri) && (uri.IsLoopback));
-if (!loopbackOnly)
+if (auth.Enabled)
 {
-    app.Logger.LogWarning("Listening on a non-loopback address. This app has no authentication yet and shows the permission structure of Pleasanter.");
+    // 認証用の保存先の表を作る（Core.Data の共有マイグレーション。複数台でも排他ロックで 1 回だけ）
+    var authDb = app.Services.GetRequiredService<AuthServiceExtensions.AuthDatabaseInfo>();
+    await AuthDatabase.Instance.Migrator.MigrateUpWithLockAsync(
+        authDb.Provider, authDb.ConnectionString, AppDatabase.DefaultMigrationLockTimeout).ConfigureAwait(false);
 }
+else
+{
+    app.Logger.LogWarning("Authentication is disabled (localhost only). Do not use this setting for anything but local development.");
+}
+
+// 公開のサブパス（/sitetree など）の外は知らないものとして返す。元のパスを覚えておく（根の末尾スラッシュを揃えるため）
+app.Use((context, next) =>
+{
+    context.Items["SiteTreeViewer.OriginalPath"] = context.Request.Path.Value;
+    return next(context);
+});
+app.UseConfiguredForwardedHeaders(auth);
+app.UseStrictPathBase(auth.PathBase);
 
 app.Use(async (context, next) =>
 {
-    if (loopbackOnly && !LoopbackHostPolicy.IsAllowed(context.Request.Host.Value))
+    var probe = PathBaseMiddleware.IsProbe(context.Request.Path);
+    var hostAllowed = probe || (auth.HasPublicHosts
+        ? HostAllowList.IsAllowed(context.Request.Host.Value, auth.AllowedHosts)
+        : !loopbackOnly || LoopbackHostPolicy.IsAllowed(context.Request.Host.Value));
+    if (!hostAllowed)
     {
         context.Response.StatusCode = StatusCodes.Status421MisdirectedRequest;
+        return;
+    }
+
+    // 相対 URL（js・css・api）が正しく解決されるよう、根は末尾スラッシュ付きへ揃える
+    if (auth.PathBase.IsConfigured && context.Request.Path == "/" && HttpMethods.IsGet(context.Request.Method)
+        && context.Items["SiteTreeViewer.OriginalPath"] is string original && !original.EndsWith('/'))
+    {
+        context.Response.Redirect(auth.PathBase.Value.Value + "/");
+        return;
+    }
+
+    // /login は /login/ へ（静的ファイルの既定の文書が、末尾スラッシュ付きで効く。エンドポイントにすると静的ファイルが後回しになる）
+    if (context.Request.Path.Equals("/login", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsGet(context.Request.Method))
+    {
+        context.Response.Redirect((context.Request.PathBase.Value ?? string.Empty) + "/login/");
         return;
     }
 
@@ -51,10 +122,38 @@ app.Use(async (context, next) =>
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
     context.Response.Headers["X-Frame-Options"] = "DENY";
     context.Response.Headers["Content-Security-Policy"] =
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
     await next().ConfigureAwait(false);
 });
 
+// 生存確認（認証なし）。/ready は認証用の保存先に繋がるか（認証が無効なら、そのまま ok）
+app.MapGet("/healthz", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/ready", async (HttpContext http, CancellationToken ct) =>
+{
+    if (!auth.Enabled)
+    {
+        return Results.Ok(new { status = "ready" });
+    }
+
+    var authDb = http.RequestServices.GetRequiredService<AuthServiceExtensions.AuthDatabaseInfo>();
+    var failure = await AuthDatabase.Instance.Migrator.WaitForDatabaseAsync(authDb.Provider, authDb.ConnectionString, TimeSpan.Zero, ct).ConfigureAwait(false);
+    return failure is null ? Results.Ok(new { status = "ready" }) : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+});
+
+// 認証が有効なら、ここから先（画面・静的ファイル・/api）はすべてセッションが要る
+if (auth.Enabled)
+{
+    app.UseSessionGate(auth);
+    app.MapAuth(auth);
+}
+else
+{
+    app.MapGet("/auth/methods", () => Results.Ok(new { enabled = false, methods = Array.Empty<object>() }));
+    app.MapGet("/auth/me", () => Results.Ok(new { enabled = false }));
+}
+
+// ルーティングは、サブパスを剥がした後に行う（既定は先頭で行われ、サブパス付きの経路に当たらない）
+app.UseRouting();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 

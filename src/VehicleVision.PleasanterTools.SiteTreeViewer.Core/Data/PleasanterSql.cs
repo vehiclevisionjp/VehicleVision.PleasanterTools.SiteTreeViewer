@@ -51,6 +51,11 @@ internal sealed class PleasanterSql
         "SELECT \"UserId\", \"LoginId\", \"Name\", \"DeptId\", \"Disabled\" FROM {Users} {tenant} ORDER BY \"UserId\"",
         tenant: true);
 
+    /// <summary>管理者の判定用。1 人分だけを引く。<b>パスワードやそのハッシュの列は選ばない。</b></summary>
+    public string UserAdmin => Select(
+        "SELECT \"TenantId\", \"UserId\", \"LoginId\", \"Disabled\", \"TenantManager\" FROM {Users} WHERE \"UserId\" = @userId {tenantAnd}",
+        tenant: false);
+
     public string GroupMembers =>
         "SELECT \"GroupId\", \"DeptId\", \"UserId\" FROM " + Table("GroupMembers");
 

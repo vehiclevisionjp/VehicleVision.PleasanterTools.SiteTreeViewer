@@ -7,7 +7,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// <summary>
 /// Pleasanter の DB を読む実装。呼び出しごとに接続を開き、<b>読み取り専用のトランザクション</b>の中で SELECT だけを発行する。
 /// </summary>
-public sealed class PleasanterReader : IPleasanterReader
+public sealed class PleasanterReader : IPleasanterReader, IPleasanterAdminLookup
 {
     private readonly DbConnectionFactory _factory;
     private readonly PleasanterSql _sql;
@@ -36,6 +36,12 @@ public sealed class PleasanterReader : IPleasanterReader
 
     public Task<IReadOnlyList<UserInfo>> GetUsersAsync(CancellationToken cancellationToken) =>
         QueryAsync<UserInfo>(_sql.Users, null, cancellationToken);
+
+    public async Task<UserAdminInfo?> FindUserAdminAsync(int userId, CancellationToken cancellationToken)
+    {
+        var rows = await QueryAsync<UserAdminInfo>(_sql.UserAdmin, new { userId }, cancellationToken).ConfigureAwait(false);
+        return rows.Count == 1 ? rows[0] : null;
+    }
 
     public Task<IReadOnlyList<GroupMember>> GetGroupMembersAsync(CancellationToken cancellationToken) =>
         QueryAsync<GroupMember>(_sql.GroupMembers, null, cancellationToken);
