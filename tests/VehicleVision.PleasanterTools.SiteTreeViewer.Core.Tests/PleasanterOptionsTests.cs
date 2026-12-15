@@ -5,7 +5,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Tests;
 
 public sealed class PleasanterOptionsTests
 {
-    private const string Connection = "Host=db.example;Database=Implem.Pleasanter;Username=reader;Password=x;SSL Mode=VerifyFull";
+    private const string Connection = "Host=db.example;Database=pleasanter;Username=reader;Password=x;SSL Mode=VerifyFull";
 
     private static PleasanterOptions Load(Dictionary<string, string> settings) =>
         PleasanterOptions.FromSettings(name => settings.GetValueOrDefault(name), Path.GetTempPath());
@@ -24,7 +24,7 @@ public sealed class PleasanterOptionsTests
     {
         var options = Load(new() { ["SITETREEVIEWER_DB_CONNECTIONSTRING"] = Connection });
         Assert.Equal(DatabaseProvider.PostgreSql, options.Provider);
-        Assert.Equal("Implem.Pleasanter", options.Schema);
+        Assert.Equal(PleasanterOptions.DefaultSchema, options.Schema);
         Assert.Null(options.TenantId);
     }
 

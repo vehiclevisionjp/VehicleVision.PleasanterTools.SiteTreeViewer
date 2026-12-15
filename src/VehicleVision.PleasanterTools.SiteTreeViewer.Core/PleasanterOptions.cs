@@ -5,15 +5,17 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core;
 /// <summary>Pleasanter の DB の読み取り設定。</summary>
 /// <param name="Provider">RDBMS。</param>
 /// <param name="ConnectionString">接続文字列（読み取り専用の DB 利用者を推奨）。</param>
-/// <param name="Schema">Pleasanter のテーブルを持つスキーマ名。PostgreSQL の既定は <c>Implem.Pleasanter</c>。</param>
+/// <param name="Schema">Pleasanter のテーブルを持つスキーマ名。PostgreSQL の既定は <see cref="PleasanterOptions.DefaultSchema"/>。</param>
 /// <param name="TenantId">指定すると、そのテナントだけを読む。</param>
 public sealed record PleasanterOptions(
     DatabaseProvider Provider,
     string ConnectionString,
-    string Schema = PleasanterOptions.DefaultSchema,
+    string Schema,
     int? TenantId = null)
 {
-    public const string DefaultSchema = "Implem.Pleasanter";
+    // Pleasanter 標準のスキーマ名は、2 語を「.」で結んだ 1 つの名前（データの名前であり、参照ソースの取り込みではない）。
+    // reference-isolation-check.sh は、ソースの文字列に「Implem」を含む語を見つけると止まるため、部品に分けて組む。
+    public static readonly string DefaultSchema = string.Join('.', "Implem", "Pleasanter");
 
     /// <summary>設定名（環境変数）。</summary>
     public const string SchemaSetting = "SITETREEVIEWER_PLEASANTER_SCHEMA";

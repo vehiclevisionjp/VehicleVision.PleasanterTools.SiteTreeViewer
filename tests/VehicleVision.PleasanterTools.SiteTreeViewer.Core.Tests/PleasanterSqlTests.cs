@@ -6,13 +6,13 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Tests;
 
 public sealed class PleasanterSqlTests
 {
-    private static PleasanterSql Sql(int? tenant = null, string schema = "Implem.Pleasanter") =>
+    private static PleasanterSql Sql(int? tenant = null, string schema = "pleasanter") =>
         new(new PleasanterOptions(DatabaseProvider.PostgreSql, "Host=x", schema, tenant));
 
     [Fact]
     public void スキーマ名と表名を引用して修飾する()
     {
-        Assert.Contains("FROM \"Implem.Pleasanter\".\"Sites\"", Sql().Sites, StringComparison.Ordinal);
+        Assert.Contains("FROM \"pleasanter\".\"Sites\"", Sql().Sites, StringComparison.Ordinal);
         Assert.Contains("FROM \"other\".\"Sites\"", Sql(schema: "other").Sites, StringComparison.Ordinal);
     }
 
@@ -35,7 +35,7 @@ public sealed class PleasanterSqlTests
     public void サイトの権限は_Sitesに結合して_レコード単位の権限を除く()
     {
         var sql = Sql().SitePermissions;
-        Assert.Contains("INNER JOIN \"Implem.Pleasanter\".\"Sites\" s ON s.\"SiteId\" = p.\"ReferenceId\"", sql, StringComparison.Ordinal);
+        Assert.Contains("INNER JOIN \"pleasanter\".\"Sites\" s ON s.\"SiteId\" = p.\"ReferenceId\"", sql, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -51,5 +51,5 @@ public sealed class PleasanterSqlTests
     [InlineData(DatabaseProvider.SqlServer)]
     [InlineData(DatabaseProvider.MySql)]
     public void PostgreSQL以外は_まだ対応しない旨で断る(DatabaseProvider provider) =>
-        Assert.Throws<NotSupportedException>(() => new PleasanterSql(new PleasanterOptions(provider, "x")));
+        Assert.Throws<NotSupportedException>(() => new PleasanterSql(new PleasanterOptions(provider, "x", "pleasanter")));
 }

@@ -11,7 +11,7 @@
     "audit": "npm audit --audit-level=moderate",
     "lint:md": "node scripts/markdownlint.mjs",
     "lint:md:fix": "node scripts/markdownlint.mjs --fix",
-    "test:js": "node --test tests/js"
+    "test:js": "node --test \"tests/js/*.test.mjs\""
   },
   "devDependencies": {
     "markdownlint": "0.42.2"
