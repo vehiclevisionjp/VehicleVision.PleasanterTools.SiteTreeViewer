@@ -1,35 +1,25 @@
-# VehicleVision.PleasanterTools.Template
+# VehicleVision.PleasanterTools.SiteTreeViewer
 
-Pleasanter 向けツールを作るときの、社内用テンプレートリポジトリです。標準 Web API を叩く別アプリとして、C#／.NET 10 で作ります。
+Pleasanter のサイトツリー（親子）を土台に、サイトごとの設定を「レイヤー」として重ねて見せる Web アプリです。
+最初のレイヤーは権限の承継状態・権限の中身で、どのサイトがどのサイトの権限を引き継いでいるかを樹形図で確認できます。
 
-## 含まれるもの
+> 状態: 開発中（最初の動く版を準備しています）。リリースはまだありません。
 
-- Pleasanter API クライアントは NuGet の `VehicleVision.PleasanterTools.DotNetClient` を使い、安全な `HttpClient` の組み方（`src/VehicleVision.PleasanterTools.Template.Core`）を示す
-- 接続確認の CLI（`src/VehicleVision.PleasanterTools.Template.Cli`）
-- 単体テスト（`tests/`）
-- AI の事実確認用に Pleasanter 本体ソースを必要時だけ取得する仕組み（本体は Git 管理外）
-- CI、CodeQL、依存の脆弱性検査、リリース（`.github/workflows/`）
-- AI エージェント向けの共通指示（`.github/copilot-instructions.md`、`AGENTS.md`、`CLAUDE.md`）
+## できること（予定を含む）
 
-## 使い方
+- Pleasanter の DB を **読み取り専用** で読み、サイトツリーを上から下への樹形図で表示します
+- レイヤー（承継状態・権限の中身・利用者のアクセスなど）を、ボタンで重ねたり外したりできます
+- ツリーの開閉・検索は、どのレイヤーでも変わりません
 
-接続確認の CLI を動かすには、接続先を環境変数で渡します。
-
-```bash
-export VVPT_PLEASANTER_BASE_URL=https://pleasanter.example.com
-export VVPT_PLEASANTER_API_KEY=...
-dotnet run --project src/VehicleVision.PleasanterTools.Template.Cli -- check
-```
-
-新しいツールの作り方は [開発ガイド](_documents/開発ガイド.md) を参照してください。
+設計は [アーキテクチャ方針](_documents/アーキテクチャ方針.md)、開発は [開発ガイド](_documents/開発ガイド.md) と [開発運用](_documents/開発運用.md) を参照してください。
 
 ## ライセンス
 
-既定は **AGPL-3.0-or-later と商用ライセンスのデュアルライセンス**です。詳細は [ライセンスについて](LICENSING.md) を参照してください。
+**AGPL-3.0-or-later と商用ライセンスのデュアルライセンス**です。詳細は [ライセンスについて](LICENSING.md) を参照してください。
 
 | | ライセンス | 想定する利用 |
 | --- | --- | --- |
 | A | [GNU AGPL v3 以降](LICENSE) | オープンソースとして利用・改変・再配布する場合 |
 | B | [株式会社ピー・エム・シー ITソリューション事業部の商用ライセンス](LICENSE-COMMERCIAL.md) | AGPL の義務を負わずに利用したい場合（個別契約） |
 
-この雛形から作るリポジトリも、この提供条件で始まります。作るときの確認事項は [ライセンス](_documents/ライセンス.md) を参照してください。依存のライセンスは [NOTICE](NOTICE) にあります。
+依存のライセンスは [NOTICE](NOTICE) にあります。

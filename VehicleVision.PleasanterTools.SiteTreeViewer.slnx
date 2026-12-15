@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VehicleVision.PleasanterTools.SiteTreeViewer.Core/VehicleVision.PleasanterTools.SiteTreeViewer.Core.csproj" />
+    <Project Path="src/VehicleVision.PleasanterTools.SiteTreeViewer.Cli/VehicleVision.PleasanterTools.SiteTreeViewer.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VehicleVision.PleasanterTools.SiteTreeViewer.Core.Tests/VehicleVision.PleasanterTools.SiteTreeViewer.Core.Tests.csproj" />
+  </Folder>
+</Solution>
