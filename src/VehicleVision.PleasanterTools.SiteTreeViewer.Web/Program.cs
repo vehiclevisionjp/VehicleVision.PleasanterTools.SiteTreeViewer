@@ -124,6 +124,7 @@ builder.Services.AddSingleton(new PleasanterReader(options));
 // 要求ごとの読み取り（IPleasanterReader・IPleasanterAccessReader）は、見てよいテナントを確かめてから渡す（Tenants/TenantScope.cs）
 builder.Services.AddTenantScope();
 builder.Services.AddSiteTreeViewerAuth(builder.Configuration, builder.Environment.ContentRootPath, auth);
+builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.ExposureLayer>();
 builder.Services.AddSiteTreeViewerLayers();
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.InvalidPrincipalLayer>();
 builder.Services.AddSiteTreeViewerWrite(writeOptions, auth);
