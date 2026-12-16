@@ -211,6 +211,7 @@ import { getAssertion, passkeysSupported } from './webauthn.js';
     }
   }
 
+
   for (const method of info.methods) {
     if (method.id === 'password') {
       await setupPassword();
