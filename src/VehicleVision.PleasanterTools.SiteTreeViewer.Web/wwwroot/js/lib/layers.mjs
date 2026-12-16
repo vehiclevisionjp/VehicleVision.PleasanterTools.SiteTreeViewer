@@ -73,6 +73,14 @@ registerLayer({
   ],
 });
 registerLayer({
+  id: 'invalidprincipal',
+  legend: [
+    { icon: 'person_off', text: '「無効 N」＝ 権限の行のうち、存在しない・無効な相手を指す行の数（カードの右上にも印。内訳は、印へ合わせた時の表示と詳細欄に出す）' },
+    { icon: 'person', text: '利用者・グループ・組織の別と、「存在しない」「無効」の別は、詳細欄に行ごとに出す' },
+    { icon: 'block', text: '相手の指定がない行は「相手の指定なし」。承継しているサイトには、承継元の行の件数を出す' },
+  ],
+});
+registerLayer({
   id: 'diff',
   legend: [
     { icon: 'check', text: 'チェック ＝ 追加されたサイト' },
