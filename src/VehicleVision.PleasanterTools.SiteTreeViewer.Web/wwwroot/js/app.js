@@ -11,6 +11,7 @@ import { initEr } from './er-ui.js';
 import { withTenant } from './lib/access.mjs';
 import { initAccess } from './access-ui.js';
 import { initSnapshot } from './snapshot-ui.js';
+import { initMove } from './move-ui.js';
 import { diffLayerResult } from './lib/snapshot-diff.mjs';
 
 const NODE = { nodeW: 210, nodeH: 60, gapX: 28, gapY: 56 };
@@ -519,6 +520,7 @@ function renderDetail() {
   if (!n.virtual) {
     html += `<section data-section="er"><h3>ER ビュー</h3><p class="stv-note">${n.type === 'Sites' ? 'このフォルダの下のテーブルサイトを ER 図で見ます。' : 'このサイトと、リンクでつながるサイトを ER 図で見ます。'}</p><button type="button" class="vv-btn vv-btn-sm" data-open-er="${n.id}"><span class="material-symbols-rounded" aria-hidden="true">schema</span> ER ビューで開く</button></section>`;
   }
+  html += move.sectionHtml(n);
   html += layerSectionsHtml(id);
   if (state.active.length === 0) {
     html += '<section><p class="stv-detail-empty">上のレイヤーを重ねると、承継状態・権限の中身・利用者のアクセスをここに出します。</p></section>';
@@ -784,5 +786,21 @@ const snapshot = initSnapshot({
   },
   onDiff: setDiff,
 });
+// サイトの移動（#34）。書き込みが無効な環境では、何も出さない。移動の後は、ツリーと重ねたレイヤーを読み直す
+async function reloadTree(selectId) {
+  const tree = await getJson('api/tree');
+  state.tree = buildTree(tree.sites);
+  state.collapsed = new Set([...state.collapsed].filter((id) => state.tree.nodes.has(id)));
+  relayout();
+  for (const entry of state.active) {
+    if (state.layerDefs.find((d) => d.id === entry.id)?.local) {
+      entry.result = diffResult();
+    } else if (entry.result) {
+      await loadLayer(entry);
+    }
+  }
+  goto(selectId);
+}
+const move = initMove({ state, esc, getTenantId: () => tenant.id, reloadTree, onReady: () => state.tree && renderDetail() });
 showSession();
 boot();
