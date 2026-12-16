@@ -13,6 +13,7 @@ import { initAccess } from './access-ui.js';
 import { initSnapshot } from './snapshot-ui.js';
 import { initPermissionsEdit } from './permissions-edit-ui.js';
 import { initInherit } from './inherit-ui.js';
+import './lib/inherit-impact-layer.mjs';
 import { initMove } from './move-ui.js';
 import { diffLayerResult } from './lib/snapshot-diff.mjs';
 

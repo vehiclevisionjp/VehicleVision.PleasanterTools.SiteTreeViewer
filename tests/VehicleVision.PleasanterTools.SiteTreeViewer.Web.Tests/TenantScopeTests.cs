@@ -34,6 +34,7 @@ public sealed class TenantScopeTests
     [InlineData("/api/users?tenantId=2")]
     [InlineData("/api/layers/access?tenantId=2&userId=1")]
     [InlineData("/api/layers/inspection?tenantId=2")]
+    [InlineData("/api/layers/inheritimpact?tenantId=2")]
     [InlineData("/api/inspection?tenantId=2")]
     [InlineData("/api/links?tenantId=2")]
     [InlineData("/api/export/sites?tenantId=2")]

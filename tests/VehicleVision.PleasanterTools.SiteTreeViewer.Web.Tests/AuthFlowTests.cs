@@ -36,6 +36,7 @@ public sealed class AuthFlowTests
     [InlineData("/js/lib/export-inspection.mjs")]
     [InlineData("/api/inspection")]
     [InlineData("/api/layers/inspection")]
+    [InlineData("/api/layers/inheritimpact")]
     [InlineData("/js/app.js")]
     [InlineData("/css/sitetree.css")]
     [InlineData("/vendor/uikit.min.js")]
