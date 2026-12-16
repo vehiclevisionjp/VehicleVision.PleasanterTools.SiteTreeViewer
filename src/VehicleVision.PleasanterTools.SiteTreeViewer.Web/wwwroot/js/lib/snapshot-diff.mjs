@@ -279,7 +279,7 @@ function changedMark(entry) {
   if (types.has(CHANGE.renamed) || types.has(CHANGE.moved) || types.has(CHANGE.typeChanged)) {
     parts.push('名前・親・種別');
   }
-  const label = `変更: ${parts.join('・')}`;
+  const label = parts.join('・');
   // 丸印は、いちばん重い変更 1 つ（切断 > 復活 > 付け替え > 権限 > その他）。文言はサブ行と詳細欄にも出す（色だけに頼らない）
   let corner;
   if (types.has(CHANGE.inheritCut)) {

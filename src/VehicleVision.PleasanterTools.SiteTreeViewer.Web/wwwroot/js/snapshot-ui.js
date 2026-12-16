@@ -145,11 +145,11 @@ export function initSnapshot({ getJson, esc, getTenantId, inTree, openSite, show
       return '';
     }
     if (problem.status === 'different') {
-      return `<div class="vv-alert vv-alert-danger" role="alert"><p>${icon('warning')} <strong>別のテナントのスナップショットである。</strong>基準は ${esc(tenantLabel(problem.before))}、比較先は ${esc(tenantLabel(problem.after))}。サイト ID はテナントごとに別なので、差分は意味を持たない。</p>`
+      return `<div class="vv-alert vv-alert-danger" role="alert"><p><strong>別のテナントのスナップショットである。</strong>基準は ${esc(tenantLabel(problem.before))}、比較先は ${esc(tenantLabel(problem.after))}。サイト ID はテナントごとに別なので、差分は意味を持たない。</p>`
         + `<label class="vv-check"><input type="checkbox" id="snap-ack"${ui.ack ? ' checked' : ''}><span>別のテナントだと分かったうえで比べる</span></label></div>`;
     }
     if (problem.status === 'unknown') {
-      return `<div class="vv-alert vv-alert-warning" role="status"><p>${icon('info')} テナントを確かめられない（基準は ${esc(tenantLabel(problem.before))}、比較先は ${esc(tenantLabel(problem.after))}）。同じテナントのスナップショットかを、利用者が確かめること。</p></div>`;
+      return `<div class="vv-alert vv-alert-warning" role="status"><p>テナントを確かめられない（基準は ${esc(tenantLabel(problem.before))}、比較先は ${esc(tenantLabel(problem.after))}）。同じテナントのスナップショットかを、利用者が確かめること。</p></div>`;
     }
     return '';
   }
@@ -171,7 +171,7 @@ export function initSnapshot({ getJson, esc, getTenantId, inTree, openSite, show
     root.innerHTML = `
       <section class="stv-scope" aria-labelledby="snap-save-h"><h2 id="snap-save-h">${icon('save')} 現在の状態を保存</h2>
         <p>サイト・承継・権限の行を、JSON のファイルとして、自分の端末へダウンロードする。アプリは、保存・送信を自分では行わない（サーバーへのアップロード・外部への送信・ブラウザの保存領域への自動保存はしない）。</p>
-        <div class="vv-alert vv-alert-warning" role="note"><p>${icon('shield')} 権限の構造は機微な情報である。保存したファイルは、アクセスを絞った場所に置き、共有・公開・チケットへの添付を避けること。認証情報・接続文字列・パスワードのハッシュ・API キーは含まない。</p></div>
+        <div class="vv-alert vv-alert-warning" role="note"><p>権限の構造は機微な情報である。保存したファイルは、アクセスを絞った場所に置き、共有・公開・チケットへの添付を避けること。認証情報・接続文字列・パスワードのハッシュ・API キーは含まない。</p></div>
         <button type="button" class="vv-btn vv-btn-primary" id="snap-save">${icon('download')} スナップショットを保存（JSON）</button>
         <p class="stv-export-message" role="status" aria-live="polite">${esc(ui.saveMessage)}</p>
       </section>
@@ -181,7 +181,7 @@ export function initSnapshot({ getJson, esc, getTenantId, inTree, openSite, show
         ${fileMeta(ui.base, '基準')}
         <div class="stv-snap-pick"><strong id="snap-target-h">比較先（後）</strong>${target}</div>
         ${ui.target === 'file' ? `<div class="stv-snap-pick"><label for="snap-file">比較先のファイル</label><input type="file" id="snap-file" accept=".json,application/json"></div>${fileMeta(ui.file, '比較先')}` : ''}
-        ${ui.error ? `<div class="vv-alert vv-alert-danger" role="alert">${icon('error')} ${esc(ui.error)}</div>` : ''}
+        ${ui.error ? `<div class="vv-alert vv-alert-danger" role="alert">${esc(ui.error)}</div>` : ''}
         ${warningHtml()}
         ${ui.busy ? '<p role="status">比較中</p>' : ''}
       </section>
@@ -198,7 +198,12 @@ export function initSnapshot({ getJson, esc, getTenantId, inTree, openSite, show
       const loaded = await readFile(file);
       ui.ack = false;
       if (loaded.error) {
-        // 読み込めないファイルは、前の状態を捨てずに、理由を出す
+        // 読み込めないファイルは、その欄を空にして（前のファイルのまま比べない）、理由を出す
+        if (t.id === 'snap-base') {
+          ui.base = null;
+        } else {
+          ui.file = null;
+        }
         ui.error = `「${file.name}」を読み込めない: ${loaded.error}`;
         setDiff(null, null);
         draw();
