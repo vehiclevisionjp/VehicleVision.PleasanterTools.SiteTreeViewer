@@ -151,7 +151,10 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
             SessionCheck.Verified when result.TenantId is { } tenant && !string.IsNullOrWhiteSpace(result.LoginId) =>
                 new(PleasanterVerificationStatus.Authenticated, new VerifiedPleasanterUser(tenant, result.UserId, result.LoginId.Trim(), result.TenantManager, result.DeptId)),
             SessionCheck.Verified => PleasanterVerification.Error("invalid-row"),
-            SessionCheck.NotLoggedIn => PleasanterVerification.Unauthenticated("not-logged-in"),
+            // SessionLink 0.6.0 から、未ログインの理由は NoCookie（送る Cookie が無い）・Unauthorized（401）。従来の印へそろえる
+            // （判定は Status で行う。NoCookie 以外は、None が来ても従来どおり not-logged-in）
+            SessionCheck.NotLoggedIn => PleasanterVerification.Unauthenticated(
+                result.FailureReason == SessionFailureReason.NoCookie ? "no-cookie" : "not-logged-in"),
             // API の利用禁止・テナントの無効・IP 制限。成功とは決して扱わない
             SessionCheck.ApiUnavailable => PleasanterVerification.Error("api-unavailable"),
             _ => PleasanterVerification.Error(ReasonOf(result.FailureReason)),
@@ -201,6 +204,9 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
         SessionFailureReason.Unreachable => "unreachable",
         SessionFailureReason.UnexpectedShape => "invalid-row",
         SessionFailureReason.NotSingle => "multiple-rows",
+        // 0.6.0 の未ログインの理由（NotLoggedIn のときだけ入る）も、同じ印にそろえておく
+        SessionFailureReason.NoCookie => "no-cookie",
+        SessionFailureReason.Unauthorized => "not-logged-in",
         _ => "failed",
     };
 
