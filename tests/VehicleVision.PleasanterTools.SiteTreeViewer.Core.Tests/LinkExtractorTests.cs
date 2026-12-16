@@ -68,6 +68,41 @@ public sealed class LinkExtractorTests
     }
 
     [Fact]
+    public void ルックアップの中身_From_To_種別_上書き_を取り出す()
+    {
+        const string json = """
+            {"Links":[{"ColumnName":"ClassA","SiteId":6,"Lookups":[
+                {"From":"Title","To":"ClassB"},
+                {"From":"ClassC","To":"ClassD","Type":"DisplayName","Overwrite":false},
+                {"From":"ClassE","To":"ClassF","Type":1},
+                {"From":"NoTo"},
+                {"From":1,"To":"X"},
+                "x"]}]}
+            """;
+        var relation = Assert.Single(LinkExtractor.Extract(14, json).Relations);
+        Assert.Equal(3, relation.LookupCount);
+        Assert.Equal(new ErLookup("Title", "ClassB", "Value", true), relation.Lookups[0]);
+        Assert.Equal(new ErLookup("ClassC", "ClassD", "DisplayName", false), relation.Lookups[1]);
+        Assert.Equal("DisplayName", relation.Lookups[2].Type);
+    }
+
+    [Fact]
+    public void Lookupsが配列でない_壊れている場合は_ルックアップなしで_例外にしない()
+    {
+        var relation = Assert.Single(LinkExtractor.Extract(1, """{"Links":[{"ColumnName":"ClassA","SiteId":6,"Lookups":"x"}]}""").Relations);
+        Assert.Empty(relation.Lookups);
+        Assert.Equal(0, relation.LookupCount);
+    }
+
+    [Fact]
+    public void ChoicesTextのJSON配列の形でも_ルックアップの中身を取り出す()
+    {
+        var json = """{"Columns":[{"ColumnName":"ClassA","ChoicesText":"[{\"SiteId\":9,\"Lookups\":[{\"From\":\"A\",\"To\":\"B\"}]}]"}]}""";
+        var relation = Assert.Single(LinkExtractor.Extract(2, json).Relations);
+        Assert.Equal(new ErLookup("A", "B", "Value", true), Assert.Single(relation.Lookups));
+    }
+
+    [Fact]
     public void 点検は_存在しない先と削除済みの先を区別し_ERの箱にはテーブルサイトだけを入れる()
     {
         var sites = new[]
@@ -79,10 +114,10 @@ public sealed class LinkExtractorTests
         var candidates = new[] { new SiteSettingsRaw(2, "受注", "Results", null) };
         var relations = new[]
         {
-            new ErRelation(2, "ClassA", 3, "Links", 0),
-            new ErRelation(2, "ClassB", 16, "Links", 0),
-            new ErRelation(2, "ClassC", 999, "ChoicesText", 0),
-            new ErRelation(2, "ClassD", 1, "ChoicesText", 0),
+            new ErRelation(2, "ClassA", 3, "Links", []),
+            new ErRelation(2, "ClassB", 16, "Links", []),
+            new ErRelation(2, "ClassC", 999, "ChoicesText", []),
+            new ErRelation(2, "ClassD", 1, "ChoicesText", []),
         };
         var report = LinkInspector.Build(sites, candidates, relations, [], new HashSet<long> { 16 });
 
