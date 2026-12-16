@@ -14,6 +14,7 @@ import { initSnapshot } from './snapshot-ui.js';
 import { initPermissionsEdit } from './permissions-edit-ui.js';
 import { initInherit } from './inherit-ui.js';
 import { initMove } from './move-ui.js';
+import { INVALID_LAYER_ID, editButtonHtml, isOwnSection } from './lib/invalid.mjs';
 import { diffLayerResult } from './lib/snapshot-diff.mjs';
 
 const NODE = { nodeW: 210, nodeH: 60, gapX: 28, gapY: 56 };
@@ -498,6 +499,18 @@ function layerSectionsHtml(id) {
   return html;
 }
 
+/** 無効な権限の対象の節に、権限の編集を開くボタンを足す（権限の編集の節がある＝書き込みが有効なときだけ。承継しているサイトには足さない）。 */
+function addInvalidEditButton(box, n) {
+  const section = box.querySelector(`[data-section="${INVALID_LAYER_ID}"]`);
+  if (!section || state.selected !== n.id || !box.querySelector('[data-section="perm-edit"]') || section.querySelector('[data-invalid-edit]')) {
+    return;
+  }
+  const layer = state.active.find((l) => l.id === INVALID_LAYER_ID);
+  if ((layer?.result?.details?.[n.id] ?? []).some(isOwnSection)) {
+    section.insertAdjacentHTML('beforeend', editButtonHtml());
+  }
+}
+
 function renderDetail() {
   const box = $('detail');
   const id = state.selected;
@@ -528,7 +541,7 @@ function renderDetail() {
     html += '<section><p class="stv-detail-empty">上のレイヤーを重ねると、承継状態・権限の中身・利用者のアクセスをここに出します。</p></section>';
   }
   box.innerHTML = `${html}</div>`;
-  permEdit.mount(n);
+  permEdit.mount(n).then(() => addInvalidEditButton(box, n));
   inherit.mount(n);
   if (state.focusSection) {
     box.querySelector(`[data-section="${state.focusSection}"]`)?.classList.add('is-focus');
@@ -666,6 +679,12 @@ function bindEvents() {
     const o = e.target.closest('[data-open-er]');
     if (o) {
       er.open(Number(o.dataset.openEr));
+      return;
+    }
+    if (e.target.closest('[data-invalid-edit]')) {
+      const edit = $('detail').querySelector('[data-section="perm-edit"]');
+      edit?.querySelector('[data-perm-start]')?.click();
+      edit?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   });
 
