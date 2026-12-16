@@ -2,7 +2,7 @@
 //
 // ■ なぜ CLI ではなく API か
 //   markdownlint-cli2 は glob の依存（micromatch → braces）を引き連れる。braces には
-//   修正版の無い脆弱性（GHSA-vfj7-8cjw-p6xm、全版が対象。2026-10-19 参照）があり、npm audit が落ちる。
+//   修正版の無い脆弱性（GHSA-vfj7-8cjw-p6xm、全版が対象。2026-10-19 参照）があり、npm audit が失敗する。
 //   API だけなら、その依存を持ち込まずに済む。**全リポジトリでこのファイルを同一に保つ。**
 //
 // ■ 設定

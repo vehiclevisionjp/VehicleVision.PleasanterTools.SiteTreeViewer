@@ -103,7 +103,7 @@ public sealed class LinkExtractorTests
     }
 
     [Fact]
-    public void 点検は_存在しない先と削除済みの先を区別し_ERの箱にはテーブルサイトだけを入れる()
+    public void 点検は_存在しない先と削除済みの先を区別し_ERのサイトにはテーブルサイトだけを入れる()
     {
         var sites = new[]
         {

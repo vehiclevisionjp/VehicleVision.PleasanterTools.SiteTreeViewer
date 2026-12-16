@@ -81,7 +81,7 @@ export function initEr(host) {
   function rebuild(refit) {
     const tree = host.state.tree;
     er.model = buildErModel({ tree, report: er.report, scope: er.scope, includeExternal: er.includeExternal, showIsolated: er.showIsolated });
-    $('er-summary-text').textContent = `${erSummaryText(er.model.stats)}${er.model.boxCount === 0 ? '' : `（箱 ${er.model.boxCount} 個）`}`;
+    $('er-summary-text').textContent = `${erSummaryText(er.model.stats)}${er.model.boxCount === 0 ? '' : `（サイト ${er.model.boxCount} 個）`}`;
     er.layout = null;
     const guard = $('er-guard');
     if (er.model.boxCount === 0) {
@@ -90,7 +90,7 @@ export function initEr(host) {
     } else if (er.model.boxCount > ER_LAZY_THRESHOLD && !er.forced) {
       const suggestions = erScopeSuggestions(tree, er.report);
       guard.hidden = false;
-      guard.innerHTML = `<p><span class="material-symbols-rounded" aria-hidden="true">speed</span> 箱が <strong>${er.model.boxCount}</strong> 個あります（目安は ${ER_LAZY_THRESHOLD} 個まで）。全部を描くと重くなるため、まだ描いていません。範囲を絞ってください。</p>`
+      guard.innerHTML = `<p><span class="material-symbols-rounded" aria-hidden="true">speed</span> サイトが <strong>${er.model.boxCount}</strong> 個あります（目安は ${ER_LAZY_THRESHOLD} 個まで）。すべてを描くと重くなるため、まだ描いていません。範囲を絞ってください。</p>`
         + (suggestions.length > 0
           ? `<p class="er-guard-list">${suggestions.map((s) => `<button type="button" class="vv-btn vv-btn-sm" data-er-folder="${s.id}"><span class="material-symbols-rounded" aria-hidden="true">folder</span> ${host.esc(s.title)}（${s.boxes}）</button>`).join(' ')}</p>`
           : '')
@@ -184,7 +184,7 @@ export function initEr(host) {
     const box = $('er-detail');
     const node = er.selected == null ? null : er.model?.nodes.find((n) => n.key === er.selected);
     if (!node) {
-      box.innerHTML = '<p class="stv-detail-empty">箱を選ぶと、ここにリンク列・ルックアップ・レイヤーの詳細を出します。</p>';
+      box.innerHTML = '<p class="stv-detail-empty">サイトを選ぶと、ここにリンク列・ルックアップ・レイヤーの詳細を出します。</p>';
       return;
     }
     box.innerHTML = erDetailHtml({
@@ -329,7 +329,7 @@ export function initEr(host) {
         renderDetail();
       }
     },
-    /** 書き出し用。描いている図（箱が多すぎて描いていないときは null）。 */
+    /** 書き出し用。描いている図（サイトが多すぎて描いていないときは null）。 */
     exportContext() {
       if (!er.layout) {
         return null;

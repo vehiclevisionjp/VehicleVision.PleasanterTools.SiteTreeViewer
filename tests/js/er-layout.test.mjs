@@ -19,7 +19,7 @@ function check(model) {
   return l;
 }
 
-test('箱の高さ: 行が増えると高くなり、上限を超えると「ほか」の 1 行', () => {
+test('サイトの高さ: 行が増えると高くなり、上限を超えると「ほか」の 1 行', () => {
   assert.ok(boxHeight(node(1, 3)) > boxHeight(node(1, 0)));
   assert.equal(boxHeight(node(1, 20)), boxHeight(node(1, ER_BOX.maxRows + 1)));
   assert.equal(boxHeight(node(1, 20)) - boxHeight(node(1, ER_BOX.maxRows)), ER_BOX.rowH);
@@ -56,14 +56,14 @@ test('同じ入力なら同じ配置（決定的）', () => {
   assert.deepEqual(JSON.stringify(layoutEr(m).nodes.map((p) => [p.key, p.x, p.y])), JSON.stringify(layoutEr(m).nodes.map((p) => [p.key, p.x, p.y])));
 });
 
-test('つながりのない箱は、行を折り返して敷き詰める（縦一列にならない）', () => {
+test('つながりのないサイトは、行を折り返して敷き詰める（縦一列にならない）', () => {
   const nodes = Array.from({ length: 40 }, (_, i) => node(i + 1, 2));
   const l = check({ nodes, edges: [] });
   assert.ok(l.width > ER_BOX.w * 3);
   assert.ok(l.height < 40 * boxHeight(nodes[0]));
 });
 
-test('同じ箱どうしを結ぶ複数の線は、別々の位置に結び、注記は重ならない', () => {
+test('同じサイトどうしを結ぶ複数の線は、別々の位置に結び、注記は重ならない', () => {
   const l = check({ nodes: [node(1), node(2)], edges: [edge(1, 2, 'ClassA'), edge(1, 2, 'ClassB'), edge(1, 2, 'ClassC')] });
   assert.equal(new Set(l.edges.map((e) => e.start.y)).size, 3);
   const boxes = l.edges.map((e) => e.label.box);
@@ -85,7 +85,7 @@ test('注記の 2 行目: ルックアップ・リンク切れ', () => {
   assert.equal(l.edges[1].label.second, 'リンク切れ（削除済み）');
 });
 
-test('遅延描画: 表示範囲と交わる箱・線だけ', () => {
+test('遅延描画: 表示範囲と交わるサイト・線だけ', () => {
   const nodes = Array.from({ length: 30 }, (_, i) => node(i + 1));
   const edges = nodes.slice(1).map((n, i) => edge(i + 1, n.id));
   const l = layoutEr({ nodes, edges });
@@ -98,7 +98,7 @@ test('遅延描画: 表示範囲と交わる箱・線だけ', () => {
   assert.ok(b.width >= l.width && b.height >= l.height);
 });
 
-test('1000 個の箱でも、短い時間で配置できる', () => {
+test('1000 個のサイトでも、短い時間で配置できる', () => {
   const nodes = Array.from({ length: 1000 }, (_, i) => node(i + 1, 2));
   const edges = [];
   for (let i = 1; i < 1000; i += 1) {

@@ -1,14 +1,14 @@
 // ER ビューのデータの組み立て（画面から切り離した純粋な関数。DOM に触れない）。
 // 入力は、サイトツリー（buildTree の結果）と、GET /api/links の結果（リンクの取り出し）。
-// 出力は、箱（テーブルサイト）・線（リンク列）・件数。配置は er-layout.mjs、描画は er-render.mjs。
+// 出力は、サイト（テーブルサイト）・線（リンク列）・件数。配置は er-layout.mjs、描画は er-render.mjs。
 //
 // 用語:
-//  - 箱の種類 kind: table（範囲内のテーブルサイト）・external（範囲の外のサイト。淡く描く）・missing（リンク先が存在しない／削除済み）
+//  - サイトの種類 kind: table（範囲内のテーブルサイト）・external（範囲の外のサイト。淡く描く）・missing（リンク先が存在しない／削除済み）
 //  - 線の向きは、リンク列を持つ側（N）から、リンク先（1）。リンク列は、1 件の記録が 1 件の記録を指す。
 
 export const ER_TABLE_TYPES = new Set(['Issues', 'Results']);
 
-/** 箱がこの数を超える範囲は、勝手に描かず、絞り込みを案内する。 */
+/** サイトがこの数を超える範囲は、自動では描かず、絞り込みを案内する。 */
 export const ER_LAZY_THRESHOLD = 150;
 
 /** 線 1 本の多重度（リンクを持つ側 N・リンク先 1）。 */
@@ -18,7 +18,7 @@ const MISSING_REASONS = { Deleted: '削除済み', Missing: '存在しない' };
 
 export const missingLabel = (reason) => MISSING_REASONS[reason] ?? MISSING_REASONS.Missing;
 
-/** 存在しないサイトの箱のキー（存在するサイトは String(siteId)）。 */
+/** 存在しないサイトのキー（存在するサイトは String(siteId)）。 */
 export const missingKey = (siteId) => `m${siteId}`;
 
 /** 選んだ範囲のサイト ID の集合（subtree: その下すべて・site: そのサイトだけ）。all は null（すべて）。 */
@@ -49,13 +49,13 @@ const byKey = (a, b) => {
 };
 
 /**
- * ER の箱と線を作る。
+ * ER のサイトと線を作る。
  * @param {object} p
  * @param {{nodes:Map<number,object>}} p.tree buildTree の結果
  * @param {{relations:object[],broken:object[],unreadable:object[]}} p.report GET /api/links の結果（キャメルケース）
  * @param {{kind:'all'}|{kind:'subtree',id:number}|{kind:'site',id:number}} [p.scope]
  *   subtree: そのサイトの下のテーブル。site: そのサイトと、直接リンクでつながるサイト
- * @param {boolean} [p.includeExternal] 範囲の外とのリンクを、淡い箱で出す（既定 true）
+ * @param {boolean} [p.includeExternal] 範囲の外とのリンクを、淡いサイトで出す（既定 true）
  * @param {boolean} [p.showIsolated] リンクのないテーブルサイトも出す（既定 false）
  */
 export function buildErModel({ tree, report, scope = { kind: 'all' }, includeExternal = true, showIsolated = false }) {
@@ -109,7 +109,7 @@ export function buildErModel({ tree, report, scope = { kind: 'all' }, includeExt
     });
   }
 
-  // 箱
+  // サイト
   const nodes = new Map();
   const addTable = (id, kind) => {
     const key = String(id);
@@ -149,7 +149,7 @@ export function buildErModel({ tree, report, scope = { kind: 'all' }, includeExt
     }
   }
 
-  // 箱の中の行: リンク列（→ 先）と、ルックアップで埋まる列（← 先.列）
+  // サイトの中の行: リンク列（→ 先）と、ルックアップで埋まる列（← 先.列）
   for (const e of edges) {
     const src = nodes.get(e.from);
     const dst = nodes.get(e.to);
@@ -217,7 +217,7 @@ function countTables(node) {
 }
 
 /**
- * 箱が多すぎるときの、絞り込みの候補。箱の数がしきい値以内に収まる、いちばん大きいフォルダを、数の多い順に返す。
+ * サイトが多すぎるときの、絞り込みの候補。サイトの数がしきい値以内に収まる、最も大きいフォルダを、数の多い順に返す。
  * 数えるのは、リンクに関わるテーブルサイト（線の出元か先）。
  * @returns {{id:number,title:string,boxes:number}[]}
  */

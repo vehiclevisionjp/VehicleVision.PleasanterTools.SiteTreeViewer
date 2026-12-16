@@ -23,7 +23,7 @@ const report = {
   unreadable: [],
 };
 
-test('すべて: 箱と線、自己参照、リンク切れの仮の箱、多重度', () => {
+test('すべて: サイトと線、自己参照、リンク切れの仮のサイト、多重度', () => {
   const m = buildErModel({ tree, report });
   assert.deepEqual(m.nodes.map((n) => n.key), ['5', '6', '8', '10', 'm999']);
   assert.equal(m.edges.length, 5);
@@ -40,7 +40,7 @@ test('すべて: 箱と線、自己参照、リンク切れの仮の箱、多重
   assert.equal(m.stats.lookups, 1);
 });
 
-test('箱の中の行: リンク列とルックアップで埋まる列', () => {
+test('サイトの中の行: リンク列とルックアップで埋まる列', () => {
   const m = buildErModel({ tree, report });
   const order = m.nodes.find((n) => n.key === '5');
   assert.deepEqual(order.rows.map((r) => `${r.kind}:${r.column}`), ['link:ClassA', 'link:ClassC', 'lookup:ClassB']);
@@ -51,7 +51,7 @@ test('箱の中の行: リンク列とルックアップで埋まる列', () => 
   assert.equal(order.path, '営業 / 受注');
 });
 
-test('フォルダの範囲: 範囲外のリンク先は淡い箱（external）。切ると出さない', () => {
+test('フォルダの範囲: 範囲外のリンク先は淡いサイト（external）。切ると出さない', () => {
   const m = buildErModel({ tree, report, scope: { kind: 'subtree', id: 2 } });
   assert.deepEqual(m.nodes.map((n) => `${n.key}:${n.kind}`), ['5:external', '8:table', 'm999:missing']);
   assert.equal(m.edges.length, 2);
@@ -60,7 +60,7 @@ test('フォルダの範囲: 範囲外のリンク先は淡い箱（external）�
   assert.equal(off.edges.length, 1);
 });
 
-test('範囲の外から範囲の中へのリンクも、範囲外の箱として出す', () => {
+test('範囲の外から範囲の中へのリンクも、範囲外のサイトとして出す', () => {
   const m = buildErModel({ tree, report, scope: { kind: 'subtree', id: 1 } });
   assert.equal(m.nodes.find((n) => n.key === '10').kind, 'external');
   assert.equal(m.nodes.find((n) => n.key === '5').kind, 'table');

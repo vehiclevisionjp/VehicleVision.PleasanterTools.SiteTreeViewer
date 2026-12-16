@@ -7,6 +7,6 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// </summary>
 public interface IPleasanterAdminLookup
 {
-    /// <summary>利用者 ID から引く。居ない・別のテナントなら <c>null</c>。</summary>
+    /// <summary>利用者 ID から引く。存在しない・別のテナントなら <c>null</c>。</summary>
     Task<UserAdminInfo?> FindUserAdminAsync(int userId, CancellationToken cancellationToken);
 }
