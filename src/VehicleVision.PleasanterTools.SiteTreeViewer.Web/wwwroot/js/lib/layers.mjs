@@ -1,6 +1,8 @@
 // レイヤーの画面側の登録。サーバー側の定義（/api/layers）と、同じ ID で結びつく。
 // 新しいレイヤーは registerLayer を 1 回呼ぶだけ（ベースのツリーは触らない。_documents/レイヤーの足し方.md）。
 
+import { exposureLayer } from './exposure.mjs';
+
 const registry = new Map();
 
 /**
@@ -57,6 +59,7 @@ registerLayer({
   id: 'permissions',
   legend: [{ icon: 'key', text: '「権限 N」＝ 独自の権限の行数。クリックで中身を詳細欄に出す' }],
 });
+registerLayer(exposureLayer);
 registerLayer({
   id: 'access',
   legend: [
