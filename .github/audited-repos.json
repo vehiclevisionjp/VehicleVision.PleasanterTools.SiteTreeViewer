@@ -140,8 +140,8 @@
     },
     {
       "name": "VehicleVision.PleasanterTools.SiteTreeViewer",
-      "visibility": "internal",
-      "includeCodeQL": false,
+      "visibility": "public",
+      "includeCodeQL": true,
       "extraChecks": [],
       "notApplicableFiles": {}
     }
