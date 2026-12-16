@@ -69,4 +69,5 @@ jobs:
           persist-credentials: false
       - run: bash scripts/sync-agents.sh --check
       - run: bash scripts/reference-isolation-check.sh
+      - run: bash scripts/test-reference-isolation-check.sh
       - run: bash scripts/test-sync-reference.sh
