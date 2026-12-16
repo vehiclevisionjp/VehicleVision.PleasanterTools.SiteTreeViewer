@@ -127,6 +127,7 @@ builder.Services.AddSiteTreeViewerAuth(builder.Configuration, builder.Environmen
 builder.Services.AddSiteTreeViewerLayers();
 builder.Services.AddSiteTreeViewerWrite(writeOptions, auth);
 builder.Services.AddWriteOperation<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing.Operations.SitePermissionsOperation>();
+builder.Services.AddWriteOperation<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing.Operations.InheritPermissionOperation>();
 
 var app = builder.Build();
 
@@ -246,6 +247,7 @@ if (writeOptions.Enabled)
 {
     api.MapWrite(writeOptions, auth);
     api.MapSitePermissions();
+    api.MapInheritPermission();
 }
 
 api.MapGet("/tree", async (IPleasanterReader reader, CancellationToken ct) =>

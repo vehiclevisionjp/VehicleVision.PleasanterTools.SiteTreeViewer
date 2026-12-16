@@ -1,0 +1,5 @@
+/* 権限の承継の切断・復活（Issue #35） */
+.stv-inh-group { border: 1px solid var(--color-border); border-radius: var(--radius-sm, 4px); margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); }
+.stv-inh-group legend { font-size: var(--fs-sm); padding: 0 var(--space-1); }
+.stv-inh-mode { display: block; margin: 0 0 var(--space-1); font-size: var(--fs-sm); }
+.stv-sections > [data-section="inherit"] { grid-column: 1 / -1; }
