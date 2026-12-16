@@ -54,6 +54,17 @@ public sealed class DialectSqlTests
     }
 
     [Theory]
+    [InlineData(DatabaseProvider.PostgreSql, "SELECT \"SiteId\", \"Publish\" FROM \"a\".\"Sites\" WHERE \"TenantId\" = 3 ORDER BY \"SiteId\"")]
+    [InlineData(DatabaseProvider.SqlServer, "SELECT [SiteId], [Publish] FROM [a].[Sites] WHERE [TenantId] = 3 ORDER BY [SiteId]")]
+    [InlineData(DatabaseProvider.MySql, "SELECT `SiteId`, `Publish` FROM `a`.`Sites` WHERE `TenantId` = 3 ORDER BY `SiteId`")]
+    public void 公開の設定は_方言ごとの引用で_SELECTだけ_テナントで絞る(DatabaseProvider provider, string expected)
+    {
+        var sql = Sql(provider, "a", 3).SitePublish;
+        Assert.Equal(expected, sql);
+        ReadOnlyGuard.EnsureSelectOnly(sql);
+    }
+
+    [Theory]
     [InlineData(DatabaseProvider.PostgreSql)]
     [InlineData(DatabaseProvider.SqlServer)]
     [InlineData(DatabaseProvider.MySql)]

@@ -43,6 +43,11 @@ internal sealed class PleasanterSql
         tenant: false,
         tenantAlias: "s");
 
+    /// <summary>公開の設定。真偽値のリテラルは方言で違う（boolean・bit・tinyint）ので、条件にせず、全行を読んで C# で絞る。</summary>
+    public string SitePublish => Select(
+        "SELECT [SiteId], [Publish] FROM {Sites} {tenant} ORDER BY [SiteId]",
+        tenant: true);
+
     public string Depts => Select(
         "SELECT [DeptId], [DeptCode], [DeptName], [Disabled] FROM {Depts} {tenant} ORDER BY [DeptId]",
         tenant: true);

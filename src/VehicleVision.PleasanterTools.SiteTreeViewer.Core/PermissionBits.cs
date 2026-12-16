@@ -4,6 +4,14 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core;
 public static class PermissionBits
 {
     public const long Read = 1;
+    public const long Create = 2;
+    public const long Update = 4;
+    public const long Delete = 8;
+    public const long Import = 64;
+    public const long ManageSite = 128;
+    public const long ManagePermission = 256;
+    public const long ManageTenant = 1073741824;
+    public const long ManageService = 2147483648;
 
     private static readonly (long Bit, string Key, string Label)[] Bits =
     [

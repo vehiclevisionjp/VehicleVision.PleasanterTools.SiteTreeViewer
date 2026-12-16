@@ -4,7 +4,7 @@ using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Tests;
 
 /// <summary>DB を使わないテスト用の読み取り。何を読んだかを記録する。</summary>
-internal sealed class FakeReader : IPleasanterReader
+internal sealed class FakeReader : IPleasanterReader, ISitePublishReader
 {
     public List<string> Calls { get; } = [];
 
@@ -36,6 +36,8 @@ internal sealed class FakeReader : IPleasanterReader
     public Task<IReadOnlyList<GroupMember>> GetGroupMembersAsync(CancellationToken cancellationToken) => Rec<GroupMember>("members", []);
 
     public Task<IReadOnlyList<SiteSettingsRaw>> GetLinkCandidatesAsync(CancellationToken cancellationToken) => Rec<SiteSettingsRaw>("links", []);
+
+    public Task<IReadOnlyList<SitePublish>> GetSitePublishAsync(CancellationToken cancellationToken) => Rec<SitePublish>("publish", []);
 
     public Task<IReadOnlySet<long>> GetDeletedSiteIdsAsync(IReadOnlyCollection<long> siteIds, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<long>>(new HashSet<long>());
