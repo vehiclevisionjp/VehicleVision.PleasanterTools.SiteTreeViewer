@@ -31,9 +31,9 @@
       },
       "VehicleVision.PleasanterTools.Core.Web.Testing": {
         "type": "Direct",
-        "requested": "[0.6.0, )",
-        "resolved": "0.6.0",
-        "contentHash": "VQSTCyD8oX1vuZhm+fTwTxgwsU09XX4DT8i8v4WbSo64fmc7AXuUzRCeJ+SV92O/zMa3mhOm5AF/3r+MQVOJEg==",
+        "requested": "[0.6.1, )",
+        "resolved": "0.6.1",
+        "contentHash": "OJMzrY/ofAenUF6/FRko81QZwLYuip4cQ3WPFs8PE74LUFeYY5XrtphZuRxFJdwg4tel+ne9KhPhhchcL0dkBA==",
         "dependencies": {
           "xunit": "2.9.3"
         }
@@ -808,8 +808,8 @@
       },
       "VehicleVision.PleasanterTools.Core.Data": {
         "type": "Transitive",
-        "resolved": "0.6.0",
-        "contentHash": "co4/2fTi9jDTJRRbkFwgepjSN1aiRlLGwyYWglJT2dQmt+lJYLrnlIzxlE3F8a8wyetRD/KlG2pC5iDGZx+WZQ==",
+        "resolved": "0.6.1",
+        "contentHash": "JO7jhEZLk23UBcLLNSZjEI2i/C/ajbnImqx20OYbIUi4iLKfuMuPAtS8B1HGfafHxu0xvv88LiuVnWrrEKYQQw==",
         "dependencies": {
           "Dapper": "2.1.100",
           "FluentMigrator": "8.0.1",
@@ -818,6 +818,7 @@
           "FluentMigrator.Runner.Postgres": "8.0.1",
           "FluentMigrator.Runner.SQLite": "8.0.1",
           "FluentMigrator.Runner.SqlServer": "8.0.1",
+          "Microsoft.Bcl.Cryptography": "10.0.16",
           "Microsoft.Data.SqlClient": "8.0.0",
           "Microsoft.Data.Sqlite": "11.0.0",
           "Microsoft.Extensions.DependencyInjection": "11.0.0",
@@ -827,17 +828,17 @@
       },
       "VehicleVision.PleasanterTools.Core.Security": {
         "type": "Transitive",
-        "resolved": "0.6.0",
-        "contentHash": "TBHHbzrv8KtiupnkAcMYCxjw/VjYSu8BKjuCVLkOMav1jzBBGKXTBkosSuAgzsY0sERvWYY5ZVQVxqof3YXhTA=="
+        "resolved": "0.6.1",
+        "contentHash": "+klNvE8LIFRLbVeBLyjzUgEHJArIM4Vp3kVnv1f9zj0H5w90wxaxsCrCyYiQInYD9jv+E2B41CJ11SnGuDoKNg=="
       },
       "VehicleVision.PleasanterTools.Core.Web": {
         "type": "Transitive",
-        "resolved": "0.6.0",
-        "contentHash": "6ffV0BqdZGI85wBOptXZAxjIo6xK33p/+hLEUKbYAfgQj4xN27/DPG1wv1JllpNj/6/hZJXYe8J3ynceIKpfyQ==",
+        "resolved": "0.6.1",
+        "contentHash": "qkcxHwzKoGi169mWqXJKBF5ERhmBEa4/pl5xof3WCMb2xHnaIEq+Hneir2VWDkSwww5HLVX1FfhfT+mvnEwtiw==",
         "dependencies": {
           "Fido2": "4.3.3",
           "Otp.NET": "1.4.1",
-          "VehicleVision.PleasanterTools.Core.Security": "0.6.0"
+          "VehicleVision.PleasanterTools.Core.Security": "0.6.1"
         }
       },
       "xunit.abstractions": {
@@ -885,15 +886,14 @@
         "dependencies": {
           "ITfoxtec.Identity.Saml2": "[4.22.3, )",
           "ITfoxtec.Identity.Saml2.MvcCore": "[4.22.3, )",
-          "VehicleVision.PleasanterTools.Core.Web": "[0.6.0, )",
+          "VehicleVision.PleasanterTools.Core.Web": "[0.6.1, )",
           "VehicleVision.PleasanterTools.SiteTreeViewer.Core": "[0.1.0, )"
         }
       },
       "vehiclevision.pleasantertools.sitetreeviewer.core": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Bcl.Cryptography": "[10.0.16, )",
-          "VehicleVision.PleasanterTools.Core.Data": "[0.6.0, )"
+          "VehicleVision.PleasanterTools.Core.Data": "[0.6.1, )"
         }
       }
     }
