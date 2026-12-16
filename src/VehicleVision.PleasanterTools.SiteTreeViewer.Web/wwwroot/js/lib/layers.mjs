@@ -62,7 +62,7 @@ registerLayer({
   legend: [
     { icon: 'check', text: 'チェック ＝ アクセス可（読み取りできる）' },
     { icon: 'lock', text: 'ロック ＝ アクセス不可（薄く表示）' },
-    { icon: 'help', text: '判定できない（承継元が見つからない）' },
+    { icon: 'help', text: '？ ＝ 判定できない（承継元が見つからない・相手を解決できない権限の行）' },
   ],
 });
 registerLayer({

@@ -2,7 +2,10 @@ using System.Globalization;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 
-/// <summary>利用者のアクセス。利用者を 1 人選び、各サイトを読めるか（チェック）／読めないか（ロック）を右上の丸印で示し、読めないサイトを薄くする。</summary>
+/// <summary>
+/// 利用者のアクセス。利用者を 1 人選び、各サイトを読めるか（チェック）／読めないか（ロック）／判定できないか（？）を右上の丸印で示し、読めないサイトを薄くする。
+/// 詳細欄に、実効権限と、その理由（本人・組織・グループ・入れ子・全ユーザー）を出す。
+/// </summary>
 public sealed class AccessLayer : ILayer
 {
     public const string LayerId = "access";
@@ -74,24 +77,62 @@ public sealed class AccessLayer : ILayer
                 resultByHolder[holder] = result;
             }
 
-            nodes[site.SiteId] = result.CanRead
-                ? new NodeMark { Corner = new CornerMark("ok", "check", "アクセス可") }
-                : new NodeMark { Corner = new CornerMark("deny", "lock", "アクセス不可"), Dim = true };
-
-            var items = new List<DetailItem>
-            {
-                new("結果", result.CanRead ? "アクセス可（読み取りできる）" : "アクセス不可（読み取りできない）", result.CanRead ? "check_circle" : "lock"),
-                new("実効権限", PermissionBits.Describe(result.Bits), "key"),
-            };
-            items.AddRange(result.Reasons.Select(r => new DetailItem($"根拠: {r.Reason}", PermissionBits.Describe(r.Bits), "rule")));
-            details[site.SiteId] = [new DetailSection($"利用者のアクセス（{who}）", items)];
+            nodes[site.SiteId] = Mark(result);
+            details[site.SiteId] = [Detail(who, result)];
         }
 
-        IReadOnlyList<string> notes =
-        [
-            "特権ユーザー（Pleasanter の設定ファイルの PrivilegedUsers）は、ここに出る可否にかかわらず全サイトを読める。ここでは考慮していない",
-            "無効な組織・グループ・利用者は、権限に含めない",
-        ];
-        return new LayerResult(LayerId, nodes, details, [], notes);
+        return new LayerResult(LayerId, nodes, details, [], [.. AccessScope.Unverified.Select(n => "未確認: " + n)]);
     }
+
+    private static NodeMark Mark(AccessResult result)
+    {
+        if (result.CanRead)
+        {
+            var via = string.Join("・", result.Reasons
+                .Where(r => (r.Bits & PermissionBits.Read) == PermissionBits.Read)
+                .Select(r => KindName(r.Kind)).Distinct());
+            return new NodeMark { Corner = new CornerMark("ok", "check", "アクセス可"), SubLabel = $"経由: {via}" };
+        }
+
+        return result.Undecidable
+            ? new NodeMark { Corner = new CornerMark("unknown", "help", "判定できない（相手を解決できない権限の行がある）"), Dim = true }
+            : new NodeMark { Corner = new CornerMark("deny", "lock", "アクセス不可"), Dim = true };
+    }
+
+    private static DetailSection Detail(string who, AccessResult result)
+    {
+        var items = new List<DetailItem>();
+        if (result.Blocked is not null)
+        {
+            items.Add(new("結果", $"アクセス不可（{result.Blocked}。ログインできない）", "lock"));
+            return new DetailSection($"利用者のアクセス（{who}）", items);
+        }
+
+        if (result.CanRead)
+        {
+            items.Add(new("結果", "アクセス可（読み取りできる）", "check_circle"));
+        }
+        else if (result.Undecidable)
+        {
+            items.Add(new("結果", "判定できない（相手を解決できない権限の行がある。下の「未確認」）", "help"));
+        }
+        else
+        {
+            items.Add(new("結果", "アクセス不可（読み取りできる行がない）", "lock"));
+        }
+
+        items.Add(new("実効権限", PermissionBits.Describe(result.Bits), "key"));
+        items.AddRange(result.Reasons.Select(r => new DetailItem($"根拠: {r.Label}", PermissionBits.Describe(r.Bits), r.Icon)));
+        items.AddRange(result.Unresolved.Select(u => new DetailItem($"未確認: {u.Label}", PermissionBits.Describe(u.Bits), "help")));
+        return new DetailSection($"利用者のアクセス（{who}）", items);
+    }
+
+    internal static string KindName(string kind) => kind switch
+    {
+        "self" => "本人",
+        "dept" => "組織",
+        "nested" => "入れ子のグループ",
+        "all" => "全ユーザー",
+        _ => "グループ",
+    };
 }

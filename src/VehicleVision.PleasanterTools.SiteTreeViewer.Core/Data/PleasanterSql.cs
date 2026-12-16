@@ -56,8 +56,19 @@ internal sealed class PleasanterSql
         "SELECT \"TenantId\", \"UserId\", \"LoginId\", \"Disabled\", \"TenantManager\" FROM {Users} WHERE \"UserId\" = @userId {tenantAnd}",
         tenant: false);
 
+    /// <summary><c>ChildGroup</c> は、入れ子の展開で作られた行か。<c>Admin</c>（グループの編集権限）は、サイトの権限に効かないので読まない。</summary>
     public string GroupMembers =>
-        "SELECT \"GroupId\", \"DeptId\", \"UserId\" FROM " + Table("GroupMembers");
+        "SELECT \"GroupId\", \"DeptId\", \"UserId\", \"ChildGroup\" FROM " + Table("GroupMembers");
+
+    /// <summary>入れ子の定義。テナントの列が無いので、<c>Groups</c> に結合して絞る（親のグループのテナント）。</summary>
+    public string GroupChildren => Select(
+        "SELECT c.\"GroupId\", c.\"ChildId\" FROM {GroupChildren} c INNER JOIN {Groups} g ON g.\"GroupId\" = c.\"GroupId\" {tenantS}",
+        tenant: false,
+        tenantAlias: "g");
+
+    /// <summary>テナントの一覧。<b>名前だけ</b>を選ぶ（契約・設定の列は読まない）。テナントでは絞らない（切り替えの許可は、呼び出し側が決める）。</summary>
+    public string Tenants =>
+        "SELECT \"TenantId\", \"TenantName\" FROM " + Table("Tenants") + " ORDER BY \"TenantId\"";
 
     public string LinkCandidates => Select(
         "SELECT \"SiteId\", \"Title\", \"ReferenceType\", \"SiteSettings\" FROM {Sites} "
@@ -81,6 +92,7 @@ internal sealed class PleasanterSql
             .Replace("{Permissions}", Table("Permissions"), StringComparison.Ordinal)
             .Replace("{Depts}", Table("Depts"), StringComparison.Ordinal)
             .Replace("{Groups}", Table("Groups"), StringComparison.Ordinal)
+            .Replace("{GroupChildren}", Table("GroupChildren"), StringComparison.Ordinal)
             .Replace("{Users}", Table("Users"), StringComparison.Ordinal)
             .Replace("{tenant}", tenant && condition is not null ? "WHERE " + condition : string.Empty, StringComparison.Ordinal)
             .Replace("{tenantS}", condition is not null ? "WHERE " + condition : string.Empty, StringComparison.Ordinal)

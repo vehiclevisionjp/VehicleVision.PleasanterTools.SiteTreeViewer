@@ -20,7 +20,7 @@ public sealed class PleasanterSqlTests
     public void 発行するSQLは_すべてSELECTだけ()
     {
         var sql = Sql(tenant: 1);
-        string[] all = [sql.Sites, sql.Inheritances, sql.SitePermissions, sql.Depts, sql.Groups, sql.Users, sql.GroupMembers, sql.LinkCandidates, sql.DeletedSites, sql.UserAdmin];
+        string[] all = [sql.Sites, sql.Inheritances, sql.SitePermissions, sql.Depts, sql.Groups, sql.Users, sql.GroupMembers, sql.GroupChildren, sql.Tenants, sql.LinkCandidates, sql.DeletedSites, sql.UserAdmin];
         Assert.All(all, s =>
         {
             Assert.StartsWith("SELECT ", s, StringComparison.Ordinal);
@@ -62,4 +62,19 @@ public sealed class PleasanterSqlTests
     [InlineData(DatabaseProvider.MySql)]
     public void PostgreSQL以外は_まだ対応しない旨で断る(DatabaseProvider provider) =>
         Assert.Throws<NotSupportedException>(() => new PleasanterSql(new PleasanterOptions(provider, "x", "pleasanter")));
+
+    [Fact]
+    public void 入れ子と複数テナントの読み取りは_必要な列だけで_秘密の列を選ばない()
+    {
+        var sql = Sql(tenant: 2);
+        Assert.Contains("\"ChildGroup\"", sql.GroupMembers, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Admin\"", sql.GroupMembers, StringComparison.Ordinal);
+        Assert.Contains("g.\"TenantId\" = 2", sql.GroupChildren, StringComparison.Ordinal);
+        Assert.StartsWith("SELECT \"TenantId\", \"TenantName\" FROM", sql.Tenants, StringComparison.Ordinal);
+        Assert.DoesNotContain("WHERE", sql.Tenants, StringComparison.Ordinal);
+        foreach (var column in new[] { "ContractSettings", "Password", "ApiKey", "SecretKey", "TenantSettings" })
+        {
+            Assert.DoesNotContain(column, sql.Tenants, StringComparison.Ordinal);
+        }
+    }
 }

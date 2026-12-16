@@ -7,14 +7,16 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// <summary>
 /// Pleasanter の DB を読む実装。呼び出しごとに接続を開き、<b>読み取り専用のトランザクション</b>の中で SELECT だけを発行する。
 /// </summary>
-public sealed class PleasanterReader : IPleasanterReader, IPleasanterAdminLookup
+public sealed class PleasanterReader : IPleasanterReader, IPleasanterAdminLookup, IPleasanterAccessReader
 {
     private readonly DbConnectionFactory _factory;
     private readonly PleasanterSql _sql;
+    private readonly PleasanterOptions _options;
 
     public PleasanterReader(PleasanterOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
+        _options = options;
         _sql = new PleasanterSql(options);
         _factory = new DbConnectionFactory(options.Provider, options.ConnectionString);
     }
@@ -45,6 +47,16 @@ public sealed class PleasanterReader : IPleasanterReader, IPleasanterAdminLookup
 
     public Task<IReadOnlyList<GroupMember>> GetGroupMembersAsync(CancellationToken cancellationToken) =>
         QueryAsync<GroupMember>(_sql.GroupMembers, null, cancellationToken);
+
+    public Task<IReadOnlyList<GroupChild>> GetGroupChildrenAsync(CancellationToken cancellationToken) =>
+        QueryAsync<GroupChild>(_sql.GroupChildren, null, cancellationToken);
+
+    public Task<IReadOnlyList<TenantInfo>> GetTenantsAsync(CancellationToken cancellationToken) =>
+        QueryAsync<TenantInfo>(_sql.Tenants, null, cancellationToken);
+
+    /// <summary>同じ接続で、別のテナント（<c>null</c> なら絞らない）だけを読む読み取りを返す。</summary>
+    public PleasanterReader ForTenant(int? tenantId) =>
+        tenantId == _options.TenantId ? this : new PleasanterReader(_options with { TenantId = tenantId });
 
     public Task<IReadOnlyList<SiteSettingsRaw>> GetLinkCandidatesAsync(CancellationToken cancellationToken) =>
         QueryAsync<SiteSettingsRaw>(_sql.LinkCandidates, null, cancellationToken);
