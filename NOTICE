@@ -19,7 +19,7 @@ https://github.com/Implem/Implem.Pleasanter
 https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
 
 当社の共通部品（Core が NuGet で参照する DB アクセス層と、認証などの Web 層）:
-VehicleVision.PleasanterTools.Core.Data 0.6.0・VehicleVision.PleasanterTools.Core.Web 0.6.0（推移的に Core.Security 0.6.0）— 当社（AGPL-3.0-or-later と商用のデュアル。条件は同リポジトリの LICENSING.md）
+VehicleVision.PleasanterTools.Core.Data 0.6.1・VehicleVision.PleasanterTools.Core.Web 0.6.1（推移的に Core.Security 0.6.1）— 当社（AGPL-3.0-or-later と商用のデュアル。条件は同リポジトリの LICENSING.md）
 https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
 PleasanterTools 内の組み込みは、呼び出し元と一体として扱う（LICENSING.md の core マーカーを参照）。
 Core.Data が推移的に伴う依存（packages.lock.json）:
@@ -33,7 +33,7 @@ Core.Data が推移的に伴う依存（packages.lock.json）:
     再頒布の条件は LICENSING.md（例外の節）と LICENSE-COMMERCIAL.md に反映（2026-10-20 の決定。条件を明記して許容）。
   Microsoft.Data.Sqlite 11.0.0 — MIT。SQLitePCLRaw 3.0.5 — Apache-2.0。SQLite — パブリックドメイン
   Microsoft.Extensions.DependencyInjection・同 Abstractions・Logging.Abstractions 11.0.0 — MIT
-  Microsoft.Bcl.Cryptography — MIT（Core.csproj で 10.0.16 に固定。10.0.15 の脆弱性 GHSA-jhxf-6qff-p2jg を避けるため）
+  Microsoft.Bcl.Cryptography 10.0.16 — MIT（10.0.15 の脆弱性 GHSA-jhxf-6qff-p2jg の修正版。Core.Data 0.6.1 が伴うため、Core.csproj での固定は外した（Issue #27））
   System.Configuration.ConfigurationManager・System.Security.Cryptography.Pkcs・同 ProtectedData・System.Diagnostics.DiagnosticSource・System.ComponentModel.Annotations・Microsoft.SqlServer.Server — MIT
 Core.Web が推移的に伴う依存（認証の第 2 段階、Issue #3 で追加。packages.lock.json）:
   Fido2・Fido2.Models 4.3.3 — MIT — https://www.nuget.org/packages/Fido2

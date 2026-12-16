@@ -2,9 +2,7 @@
 
   <ItemGroup>
     <!-- 読み取りの DB 接続（接続の解決・暗号化の検査・DbConnectionFactory）。Dapper・Npgsql などは推移的に届くので、ここで宣言し直さない -->
-    <PackageReference Include="VehicleVision.PleasanterTools.Core.Data" Version="0.6.0" />
-    <!-- 推移的に届く 10.0.15 に高の脆弱性（GHSA-jhxf-6qff-p2jg、CVE-2026-128145）。修正版 10.0.16 へ固定する。Core.Data が 10.0.16 以降へ上がったら外す -->
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="VehicleVision.PleasanterTools.Core.Data" Version="0.6.1" />
   </ItemGroup>
 
   <ItemGroup>
