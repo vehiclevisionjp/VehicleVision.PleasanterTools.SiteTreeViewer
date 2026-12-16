@@ -4,6 +4,7 @@ import { buildTree, cullNodes, defaultCollapsed, expandAncestors, findMatches, f
 import { hullPathForRects } from './lib/hull.mjs';
 import { fitText } from './lib/text-fit.mjs';
 import { getLayerUi, mergeMarks } from './lib/layers.mjs';
+import { initExport } from './export-ui.js';
 
 const NODE = { nodeW: 210, nodeH: 60, gapX: 28, gapY: 56 };
 const GROUP_COLORS = ['--color-chart-1', '--color-chart-2', '--color-chart-3', '--color-chart-4', '--color-chart-5', '--color-chart-6'];
@@ -701,5 +702,6 @@ async function showSession() {
   }
 }
 
+initExport({ state, node: NODE, typeInfo, getJson });
 showSession();
 boot();

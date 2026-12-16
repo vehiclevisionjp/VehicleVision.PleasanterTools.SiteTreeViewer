@@ -74,3 +74,17 @@
 .stv-sections > section { min-width: 0; }
 .stv-sections section.is-focus { outline: 3px solid var(--color-accent); outline-offset: 4px; border-radius: var(--radius-sm); }
 #inspection h2 { margin-top: var(--space-6); }
+
+/* 書き出し */
+.stv-export { display: inline-flex; }
+.stv-export-dialog .vv-fieldset legend { display: flex; align-items: center; gap: var(--space-2); }
+.stv-export-dialog .material-symbols-rounded { font-size: 20px; }
+.stv-export-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.stv-export-label { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.stv-export-dialog .vv-segmented button { display: inline-flex; align-items: center; gap: var(--space-1); }
+.stv-export-dialog .vv-check > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.stv-export-dialog .stv-note { display: flex; gap: var(--space-1); align-items: flex-start; }
+.stv-export-dialog .stv-note .material-symbols-rounded { font-size: 18px; flex: none; }
+.stv-export-message { min-height: 1.5em; margin: var(--space-2) 0 0; font-size: var(--fs-sm); }
+.stv-export-message.is-error { color: var(--color-danger-text); font-weight: 700; }
+.stv-export-row .vv-select { width: auto; }
