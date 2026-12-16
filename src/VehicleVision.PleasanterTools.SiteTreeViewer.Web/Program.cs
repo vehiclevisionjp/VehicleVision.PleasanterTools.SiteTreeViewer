@@ -10,6 +10,8 @@ using VehicleVision.PleasanterTools.Core.Web;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Access;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Tenants;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Writing;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing;
 
 // 既定は localhost にだけ待ち受ける。変えるとき（--urls か ASPNETCORE_URLS）は、認証が要る（Issue #3。起動の検査で、満たさなければ止まる）
 const string DefaultUrl = "http://127.0.0.1:5280";
@@ -82,6 +84,29 @@ if (authErrors.Count > 0)
     return 2;
 }
 
+// 書き込み（Issue #29・#33）。既定は無効で、無効のあいだは、書き込みの経路・部品を一切登録しない。矛盾する設定は起動しない
+WriteOptions writeOptions;
+try
+{
+    writeOptions = WriteOptions.FromSettings(name => builder.Configuration[name]);
+}
+catch (InvalidOperationException ex)
+{
+    Console.Error.WriteLine($"Configuration error: {ex.Message}");
+    return 2;
+}
+
+var writeErrors = writeOptions.Validate(WriteServiceExtensions.EnvironmentOf(auth));
+if (writeErrors.Count > 0)
+{
+    foreach (var error in writeErrors)
+    {
+        Console.Error.WriteLine($"Configuration error: {error}");
+    }
+
+    return 2;
+}
+
 // 複数テナント（Issue #9）: 認証が有効なら、見てよいテナントを明示しなければ起動しない（安全側）
 if (TenantAccess.StartupError(options, auth.Enabled) is { } tenantError)
 {
@@ -100,6 +125,7 @@ builder.Services.AddTenantScope();
 builder.Services.AddSingleton<IPleasanterAdminLookup>(sp => sp.GetRequiredService<PleasanterReader>());
 builder.Services.AddSiteTreeViewerAuth(builder.Configuration, builder.Environment.ContentRootPath, auth);
 builder.Services.AddSiteTreeViewerLayers();
+builder.Services.AddSiteTreeViewerWrite(writeOptions, auth);
 
 var app = builder.Build();
 
@@ -213,6 +239,12 @@ api.MapGet("/layers", (LayerRegistry layers) => layers.Definitions);
 api.MapGet("/tenants", (HttpContext http, PleasanterReader baseReader, CancellationToken ct) =>
     TenantScope.ListAsync(http, options, auth, baseReader, ct));
 api.MapAccess();
+
+// 書き込みの共通の経路。有効なときだけ登録する（無効なら、下の MapFallback の 404 になり、既存の動作は変わらない）
+if (writeOptions.Enabled)
+{
+    api.MapWrite(writeOptions, auth);
+}
 
 api.MapGet("/tree", async (IPleasanterReader reader, CancellationToken ct) =>
     new { sites = await reader.GetSitesAsync(ct).ConfigureAwait(false) });

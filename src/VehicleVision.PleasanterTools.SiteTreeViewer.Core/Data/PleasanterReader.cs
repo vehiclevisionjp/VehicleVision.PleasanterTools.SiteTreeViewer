@@ -7,7 +7,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// <summary>
 /// Pleasanter の DB を読む実装。呼び出しごとに接続を開き、<b>読み取り専用のトランザクション</b>の中で SELECT だけを発行する。
 /// </summary>
-public sealed class PleasanterReader : IPleasanterReader, IPleasanterAdminLookup, IPleasanterAccessReader
+public sealed class PleasanterReader : IPleasanterReader, IPleasanterAdminLookup, IPleasanterAccessReader, IOperatorKeyReader
 {
     private readonly DbConnectionFactory _factory;
     private readonly PleasanterSql _sql;
@@ -43,6 +43,15 @@ public sealed class PleasanterReader : IPleasanterReader, IPleasanterAdminLookup
     {
         var rows = await QueryAsync<UserAdminInfo>(_sql.UserAdmin, new { userId }, cancellationToken).ConfigureAwait(false);
         return rows.Count == 1 ? rows[0] : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<Writing.OperatorApiKey?> FindApiKeyAsync(string loginId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(loginId);
+        var rows = await QueryAsync<string?>(_sql.OperatorApiKey, new { loginId }, cancellationToken).ConfigureAwait(false);
+        // 1 行だけ（ログイン ID は一意）。複数行・空のキーは、使えないものとして扱う
+        return rows.Count == 1 && !string.IsNullOrWhiteSpace(rows[0]) ? new Writing.OperatorApiKey(rows[0]!) : null;
     }
 
     public Task<IReadOnlyList<GroupMember>> GetGroupMembersAsync(CancellationToken cancellationToken) =>

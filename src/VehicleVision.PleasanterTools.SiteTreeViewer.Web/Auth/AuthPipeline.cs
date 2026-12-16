@@ -105,7 +105,7 @@ internal static class AuthPipeline
                 return;
             }
 
-            http.Items[AuthItems.SignedIn] = new SignedInAdmin(user.Id, user.LoginId, ViaOf(session), sessionId);
+            http.Items[AuthItems.SignedIn] = new SignedInAdmin(user.Id, user.LoginId, ViaOf(session), sessionId, user.Role);
             await next(http).ConfigureAwait(false);
         });
 

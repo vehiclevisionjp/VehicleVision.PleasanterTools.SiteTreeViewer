@@ -3,6 +3,8 @@
   <ItemGroup>
     <!-- 読み取りの DB 接続（接続の解決・暗号化の検査・DbConnectionFactory）。Dapper・Npgsql などは推移的に届くので、ここで宣言し直さない -->
     <PackageReference Include="VehicleVision.PleasanterTools.Core.Data" Version="0.6.1" />
+    <!-- 書き込み（Issue #29）の Pleasanter Web API クライアント。書き込みを有効にしたときだけ使う -->
+    <PackageReference Include="VehicleVision.PleasanterTools.DotNetClient" Version="0.6.0" />
   </ItemGroup>
 
   <ItemGroup>
