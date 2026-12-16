@@ -23,7 +23,7 @@ VehicleVision.PleasanterTools.Core.Data 0.6.1・VehicleVision.PleasanterTools.Co
 https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
 PleasanterTools 内の組み込みは、呼び出し元と一体として扱う（LICENSING.md の core マーカーを参照）。
 当社の共通部品 SessionLink（方式 1 の Pleasanter のログインの本人確認）:
-VehicleVision.PleasanterTools.SessionLink 0.5.0 — 当社（LGPL-3.0-or-later・AGPL-3.0-or-later・商用のトリプル。条件は同リポジトリの LICENSING.md）
+VehicleVision.PleasanterTools.SessionLink 0.6.0 — 当社（LGPL-3.0-or-later・AGPL-3.0-or-later・商用のトリプル。条件は同リポジトリの LICENSING.md）
 https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.SessionLink
 本ツールが組み込む場合は、呼び出し元と一体として扱う（本ツールの LICENSING.md「当社の共通部品との組み合わせ」）。
 Core.Data が推移的に伴う依存（packages.lock.json）:

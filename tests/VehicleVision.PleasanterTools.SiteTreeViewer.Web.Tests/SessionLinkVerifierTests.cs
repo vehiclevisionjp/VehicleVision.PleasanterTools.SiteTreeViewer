@@ -104,6 +104,29 @@ public sealed class SessionLinkVerifierTests
     }
 
     [Fact]
+    public async Task SessionLink_reports_no_cookie_and_401_with_their_own_reasons_which_keep_the_previous_audit_marks()
+    {
+        // SessionLink 0.6.0 から、未ログインの FailureReason は None ではなく NoCookie・Unauthorized。本アプリの印は従来どおり
+        var stub = new Stub(_ => new(HttpStatusCode.Unauthorized));
+        using var client = new PleasanterSsoClient(SessionLinkIdentityVerifier.ToSessionLinkOptions(Options()), stub);
+
+        var noCookie = await client.VerifyAsync(["Pleasanter_SessionGuid=abc"]);
+        Assert.Equal((SessionCheck.NotLoggedIn, SessionFailureReason.NoCookie), (noCookie.Status, noCookie.FailureReason));
+        Assert.Empty(stub.Requests);
+
+        var unauthorized = await client.VerifyAsync([AuthCookie]);
+        Assert.Equal((SessionCheck.NotLoggedIn, SessionFailureReason.Unauthorized), (unauthorized.Status, unauthorized.FailureReason));
+
+        Assert.Equal("no-cookie", SessionLinkIdentityVerifier.ReasonOf(SessionFailureReason.NoCookie));
+        Assert.Equal("not-logged-in", SessionLinkIdentityVerifier.ReasonOf(SessionFailureReason.Unauthorized));
+
+        // 本アプリを通しても、401 は not-logged-in のまま
+        using var verifier = new SessionLinkIdentityVerifier(Options(), new Stub(_ => new(HttpStatusCode.Unauthorized)));
+        var result = await verifier.VerifyAsync([AuthCookie], null, default);
+        Assert.Equal((PleasanterVerificationStatus.Unauthenticated, "not-logged-in"), (result.Status, result.Reason));
+    }
+
+    [Fact]
     public async Task A_disabled_setting_asks_nothing_and_is_not_success()
     {
         using var verifier = new SessionLinkIdentityVerifier(new CoreOptions("sitetreeviewer", "Administrator"));
