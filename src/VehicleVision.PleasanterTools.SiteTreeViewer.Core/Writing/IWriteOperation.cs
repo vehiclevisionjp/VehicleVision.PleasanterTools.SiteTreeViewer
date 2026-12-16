@@ -6,14 +6,16 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing;
 /// <summary>プレビューを作るときの文脈。DB の読み取りだけ（資格情報・書き込みの窓口は持たない）。</summary>
 /// <param name="Reader">テナントを絞った読み取り。</param>
 /// <param name="TenantId">対象のテナント。</param>
-public sealed record WritePlanContext(IPleasanterReader Reader, int? TenantId);
+/// <param name="OperatorLoginId">書き込みを行う Pleasanter 利用者のログイン ID。方式 1（本人のクッキー）では、ログインした本人。それ以外は、設定した操作用の利用者。締め出しの検査に使う。分からなければ <c>null</c>。</param>
+public sealed record WritePlanContext(IPleasanterReader Reader, int? TenantId, string? OperatorLoginId = null);
 
 /// <summary>実行するときの文脈。</summary>
 /// <param name="Reader">テナントを絞った読み取り（実行の直前の再取得に使う）。</param>
 /// <param name="Client">Pleasanter の Web API の窓口。</param>
 /// <param name="Credential">この要求の資格情報（値は記録しない）。</param>
 /// <param name="TenantId">対象のテナント。</param>
-public sealed record WriteExecuteContext(IPleasanterReader Reader, IPleasanterWriteClient Client, WriteCredential Credential, int? TenantId);
+/// <param name="OperatorLoginId"><see cref="WritePlanContext.OperatorLoginId"/> と同じ。</param>
+public sealed record WriteExecuteContext(IPleasanterReader Reader, IPleasanterWriteClient Client, WriteCredential Credential, int? TenantId, string? OperatorLoginId = null);
 
 /// <summary>
 /// 書き込みの操作 1 種類（移動・承継・権限）。<b>これを実装して DI へ登録する</b>（<c>services.AddWriteOperation&lt;T&gt;()</c>）と、

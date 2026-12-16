@@ -241,6 +241,28 @@ public sealed class WriteFoundationTests
             context.Client.MoveSiteAsync(context.Credential, plan.SiteIds[0], long.Parse(plan.Changes[0].After!, System.Globalization.CultureInfo.InvariantCulture), cancellationToken);
     }
 
+    /// <summary>プレビューと実行の再計画に渡った、操作する利用者のログイン ID を控える操作。</summary>
+    private sealed class CaptureOperator : IWriteOperation
+    {
+        public List<string?> Seen { get; } = [];
+
+        public string Key => "capture-operator";
+
+        public string DisplayName => "テスト用";
+
+        public Task<WritePlan> PlanAsync(WritePlanContext context, JsonElement request, CancellationToken cancellationToken)
+        {
+            Seen.Add(context.OperatorLoginId);
+            return Task.FromResult(new WritePlan(Key, "確認", [1], [new WriteChange("サイト 1", 1, "親", "0", "2")], [], [], request.GetRawText()));
+        }
+
+        public Task<WriteResult> ExecuteAsync(WriteExecuteContext context, WritePlan plan, CancellationToken cancellationToken)
+        {
+            Seen.Add("execute:" + context.OperatorLoginId);
+            return Task.FromResult(WriteResult.Success);
+        }
+    }
+
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
 
     [Fact]
@@ -312,5 +334,21 @@ public sealed class WriteFoundationTests
         var outcome = await runner.ExecuteAsync("fake-move", request, preview.Digest, context, default);
         Assert.Equal(WriteRunStatus.Blocked, outcome.Status);
         Assert.Empty(client.Calls);
+    }
+
+    [Fact]
+    public async Task 操作する利用者のログイン_ID_は_プレビューと実行の再計画へ渡る()
+    {
+        var capture = new CaptureOperator();
+        var runner = new WriteRunner(new WriteOperationRegistry([capture]));
+        var request = Json("{}");
+        var preview = await runner.PreviewAsync("capture-operator", request, new WritePlanContext(new FakeReader(), 1, "alice"), default);
+        var context = new WriteExecuteContext(new FakeReader(), new FakeClient(), WriteCredential.ForCookie("a=b"), 1, "alice");
+        var done = await runner.ExecuteAsync("capture-operator", request, preview.Digest, context, default);
+
+        Assert.Equal(WriteRunStatus.Ok, done.Status);
+        Assert.Equal(["alice", "alice", "execute:alice"], capture.Seen);
+        // 省略した場合は null（既存の呼び出しは変わらない）
+        Assert.Null(new WritePlanContext(new FakeReader(), 1).OperatorLoginId);
     }
 }
