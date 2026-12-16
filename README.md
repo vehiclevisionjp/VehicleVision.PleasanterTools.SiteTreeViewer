@@ -12,6 +12,7 @@ Pleasanter のサイトツリー（親子）を土台に、サイトごとの設
 - ツリーの開閉・検索は、どのレイヤーでも変わりません
 
 - 点検ビューで、権限の異常（権限がない・承継元がない・承継の循環・無効な対象）、親が見つからないサイト、リンク切れ（設定を読めないサイトを含む）を、項目ごとに一覧できます。サイト名からツリーの該当ノードへ移り、ツリー上にも警告の印を重ねます（[点検ビュー](_documents/点検ビュー.md)）
+- 利用者のアクセス（実効権限。理由は本人・組織・グループ・入れ子・全ユーザー）と、利用者・組織・グループから、アクセスできるサイトを引く逆引きビュー。複数テナントを切り替えられます。評価の規則と、扱っていない範囲（特権ユーザー・レコード単位の権限など）は [利用者のアクセスと逆引き](_documents/利用者のアクセスと逆引き.md)
 - 既定は **localhost だけ** で待ち受けます。localhost の外へ出すときは **認証が必須** です（Pleasanter にログイン済みのテナント管理者、アプリ専用の管理者アカウント（パスワード・TOTP・パスキー）、または SAML。[認証の運用手順書](_documents/認証の運用手順書.md)）。認証の設定がそろわない非 localhost の起動は失敗します
 
 ## 動かす
@@ -25,7 +26,7 @@ dotnet run --project src/VehicleVision.PleasanterTools.SiteTreeViewer.Web
 ```
 
 - 対応する DB は PostgreSQL（SQL Server・MySQL は未対応）。暗号化されていない接続は止まります
-- そのほかの設定: `SITETREEVIEWER_PLEASANTER_SCHEMA`（既定 `Implem.Pleasanter`）・`SITETREEVIEWER_PLEASANTER_TENANT_ID`・`ASPNETCORE_URLS`
+- そのほかの設定: `SITETREEVIEWER_PLEASANTER_SCHEMA`（既定 `Implem.Pleasanter`）・`SITETREEVIEWER_PLEASANTER_TENANT_ID`（既定のテナント）・`SITETREEVIEWER_PLEASANTER_TENANT_IDS`（切り替えを許すテナント。カンマ区切り）・`ASPNETCORE_URLS`。認証を有効にするときは、見てよいテナントの明示が必須です
 - 認証（Pleasanter と同じドメインのリバースプロキシ配下で公開する構成・設定の一覧・トラブルシュート）は [認証の運用手順書](_documents/認証の運用手順書.md)。認証用の保存先は Pleasanter の DB とは別（既定は SQLite）
 - レイヤーを足すには [レイヤーの足し方](_documents/レイヤーの足し方.md)
 

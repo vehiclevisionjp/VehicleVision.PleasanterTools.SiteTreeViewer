@@ -6,6 +6,8 @@ import { fitText } from './lib/text-fit.mjs';
 import { getLayerUi, mergeMarks } from './lib/layers.mjs';
 import { initExport } from './export-ui.js';
 import { renderInspection } from './lib/inspection.mjs';
+import { withTenant } from './lib/access.mjs';
+import { initAccess } from './access-ui.js';
 
 const NODE = { nodeW: 210, nodeH: 60, gapX: 28, gapY: 56 };
 const GROUP_COLORS = ['--color-chart-1', '--color-chart-2', '--color-chart-3', '--color-chart-4', '--color-chart-5', '--color-chart-6'];
@@ -17,6 +19,8 @@ const TYPE_INFO = {
   Wikis: { icon: 'menu_book', label: 'Wiki' },
   Dashboards: { icon: 'dashboard', label: 'ダッシュボード' },
 };
+const TENANT_KEY = 'vv-sitetreeviewer-tenant';
+const tenant = { id: null }; // 切り替えで選んだテナント（API の tenantId。サーバーが、見てよいかを確かめる）
 const $ = (id) => document.getElementById(id);
 const svg = $('canvas');
 
@@ -41,7 +45,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const typeInfo = (t) => TYPE_INFO[t] ?? { icon: 'description', label: t };
 
 async function getJson(path) {
-  const response = await fetch(path, { headers: { Accept: 'application/json' } });
+  const response = await fetch(withTenant(path, tenant.id), { headers: { Accept: 'application/json' } });
   if (response.status === 401) {
     // セッションが切れた（認証が有効なとき）。ログイン画面へ戻る
     location.replace('login/');
@@ -68,6 +72,7 @@ function setStatus(text, isError = false) {
 // ---- 起動 ----------------------------------------------------------------
 async function boot() {
   try {
+    await initTenant();
     const [views, tree, layers] = await Promise.all([getJson('api/views'), getJson('api/tree'), getJson('api/layers')]);
     renderViews(views);
     state.layerDefs = layers;
@@ -84,6 +89,24 @@ async function boot() {
   }
 }
 
+// ---- テナントの切り替え -----------------------------------------------------
+// 一覧は、見てよいテナントだけ（サーバーが認証の方式ごとに絞る）。複数あるときだけ、切り替えを出す。選ぶと、読み直す
+async function initTenant() {
+  const info = await getJson('api/tenants');
+  const ids = info.tenants.map((t) => String(t.tenantId));
+  const saved = sessionStorage.getItem(TENANT_KEY);
+  tenant.id = saved !== null && ids.includes(saved) ? saved : info.current == null ? null : String(info.current);
+  if (!info.switchable) {
+    return;
+  }
+  $('tenant').innerHTML = info.tenants.map((t) => `<option value="${t.tenantId}"${String(t.tenantId) === tenant.id ? ' selected' : ''}>${esc(t.name)}（ID ${t.tenantId}）</option>`).join('');
+  $('tenant-box').hidden = false;
+  $('tenant').addEventListener('change', (e) => {
+    sessionStorage.setItem(TENANT_KEY, e.target.value);
+    location.reload();
+  });
+}
+
 // ---- ビュー --------------------------------------------------------------
 function renderViews(views) {
   $('views').innerHTML = views
@@ -93,9 +116,10 @@ function renderViews(views) {
 
 function route() {
   const view = location.hash.replace('#', '') || 'tree';
-  const name = view === 'inspection' ? 'inspection' : 'tree';
+  const name = view === 'inspection' || view === 'access' ? view : 'tree';
   $('view-tree').hidden = name !== 'tree';
   $('view-inspection').hidden = name !== 'inspection';
+  $('view-access').hidden = name !== 'access';
   for (const a of document.querySelectorAll('#views a')) {
     if (a.dataset.view === name) {
       a.setAttribute('aria-current', 'page');
@@ -103,7 +127,9 @@ function route() {
       a.removeAttribute('aria-current');
     }
   }
-  if (name === 'inspection') {
+  if (name === 'access') {
+    access.show();
+  } else if (name === 'inspection') {
     loadInspection();
   } else {
     render();
@@ -694,5 +720,14 @@ async function showSession() {
 }
 
 initExport({ state, node: NODE, typeInfo, getJson });
+const access = initAccess({
+  getJson,
+  esc,
+  openSite: (id) => {
+    location.hash = '#tree';
+    route();
+    goto(id);
+  },
+});
 showSession();
 boot();

@@ -17,6 +17,9 @@ public sealed class LayerContext
         _reader = reader;
     }
 
+    /// <summary>この要求の読み取り（複数テナントでは、要求したテナントだけを読むもの）。</summary>
+    public IPleasanterReader Reader => _reader;
+
     public Task<IReadOnlyList<SiteNode>> SitesAsync(CancellationToken ct) => Once("sites", () => _reader.GetSitesAsync(ct));
 
     public Task<IReadOnlyList<SiteInheritance>> InheritancesAsync(CancellationToken ct) => Once("inheritances", () => _reader.GetInheritancesAsync(ct));

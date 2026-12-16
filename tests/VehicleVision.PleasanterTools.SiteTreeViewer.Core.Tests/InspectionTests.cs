@@ -220,7 +220,7 @@ public sealed class InspectionTests
     [Fact]
     public void 点検レイヤーは_標準のレイヤーとして_ID_が重ならない()
     {
-        var registry = new LayerRegistry([new InheritanceLayer(), new PermissionsLayer(), new AccessLayer(), new InspectionLayer(new FakeReader())]);
+        var registry = new LayerRegistry([new InheritanceLayer(), new PermissionsLayer(), new AccessLayer(), new InspectionLayer()]);
 
         Assert.Equal(["inheritance", "permissions", "access", "inspection"], registry.Definitions.Select(d => d.Id));
     }
