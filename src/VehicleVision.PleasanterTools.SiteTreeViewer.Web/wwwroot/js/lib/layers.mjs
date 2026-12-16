@@ -72,3 +72,15 @@ registerLayer({
     { icon: 'fact_check', text: '一覧は「点検」ビュー' },
   ],
 });
+registerLayer({
+  id: 'diff',
+  legend: [
+    { icon: 'check', text: 'チェック ＝ 追加されたサイト' },
+    { icon: 'content_cut', text: 'はさみ ＝ 承継を切断した（承継 → 独自設定）' },
+    { icon: 'link', text: 'リンク ＝ 承継を復活した（独自設定 → 承継）' },
+    { icon: 'link_off', text: 'リンク切れ ＝ 承継元を付け替えた・見つからなくなった' },
+    { icon: 'key', text: '鍵 ＝ 権限が増減した（サブ行に増減の数。詳細欄に中身）' },
+    { icon: 'info', text: 'ｉ ＝ 名前・親・種別が変わった' },
+    { icon: 'horizontal_rule', text: '薄いサイト ＝ 変更なし。削除されたサイトは「スナップショット」ビューの一覧で見る' },
+  ],
+});

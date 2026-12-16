@@ -30,6 +30,8 @@ public sealed class AuthFlowTests
     [InlineData("/api/links")]
     [InlineData("/api/export/sites")]
     [InlineData("/js/export-ui.js")]
+    [InlineData("/js/snapshot-ui.js")]
+    [InlineData("/js/lib/snapshot.mjs")]
     [InlineData("/js/lib/export-inspection.mjs")]
     [InlineData("/api/inspection")]
     [InlineData("/api/layers/inspection")]

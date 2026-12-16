@@ -24,3 +24,15 @@
 .stv-scope summary { cursor: pointer; font-weight: 700; }
 .stv-scope h3 { margin: var(--space-4) 0 var(--space-2); font-size: var(--fs-md); }
 #access h2 { margin: var(--space-4) 0 var(--space-2); }
+
+/* スナップショットと差分（Issue #10）。色だけに頼らず、アイコンと文言を併記する */
+#snapshot h2 { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 var(--space-2); }
+#snapshot .stv-scope { margin-top: 0; margin-bottom: var(--space-4); }
+#snapshot .vv-alert { margin: var(--space-3) 0; }
+#snapshot .vv-alert p { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0 0 var(--space-2); }
+.stv-snap-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 var(--space-1); }
+.stv-snap-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0 0 var(--space-2); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.stv-diff-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
+.stv-diff-summary { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; padding: 0; font-size: var(--fs-sm); }
+.stv-diff-summary a { display: inline-flex; align-items: center; gap: var(--space-1); }
+.stv-diff-section { margin-bottom: var(--space-4); }

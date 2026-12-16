@@ -10,6 +10,8 @@ import { attachPanZoom } from './pan-zoom.js';
 import { initEr } from './er-ui.js';
 import { withTenant } from './lib/access.mjs';
 import { initAccess } from './access-ui.js';
+import { initSnapshot } from './snapshot-ui.js';
+import { diffLayerResult } from './lib/snapshot-diff.mjs';
 
 const NODE = { nodeW: 210, nodeH: 60, gapX: 28, gapY: 56 };
 const GROUP_COLORS = ['--color-chart-1', '--color-chart-2', '--color-chart-3', '--color-chart-4', '--color-chart-5', '--color-chart-6'];
@@ -20,6 +22,16 @@ const TYPE_INFO = {
   Results: { icon: 'table_chart', label: '記録管理' },
   Wikis: { icon: 'menu_book', label: 'Wiki' },
   Dashboards: { icon: 'dashboard', label: 'ダッシュボード' },
+};
+// 画面側のレイヤー（サーバーの /api/layers にはない）。スナップショットの差分から、画面で結果を組み立てる（読み込んだ内容はサーバーへ送らない）
+const DIFF_LAYER = {
+  id: 'diff',
+  name: '差分',
+  icon: 'difference',
+  description: 'スナップショットの差分（追加・承継の切断と復活・権限の増減）をツリーに重ねる',
+  order: 900,
+  parameters: [],
+  local: true,
 };
 const TENANT_KEY = 'vv-sitetreeviewer-tenant';
 const tenant = { id: null }; // 切り替えで選んだテナント（API の tenantId。サーバーが、見てよいかを確かめる）
@@ -41,6 +53,7 @@ const state = {
   marks: new Map(),
   focusSection: null,
   inspection: null,
+  diff: null,
 };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -79,7 +92,7 @@ async function boot() {
     await initTenant();
     const [views, tree, layers] = await Promise.all([getJson('api/views'), getJson('api/tree'), getJson('api/layers')]);
     renderViews(views);
-    state.layerDefs = layers;
+    state.layerDefs = [...layers, DIFF_LAYER];
     renderLayerButtons();
     state.tree = buildTree(tree.sites);
     state.collapsed = defaultCollapsed(state.tree, 2);
@@ -120,12 +133,13 @@ function renderViews(views) {
 
 function route() {
   const view = location.hash.replace('#', '') || 'tree';
-  const name = view === 'inspection' || view === 'er' || view === 'access' ? view : 'tree';
+  const name = view === 'inspection' || view === 'er' || view === 'access' || view === 'snapshot' ? view : 'tree';
   state.view = name;
   $('view-tree').hidden = name !== 'tree';
   $('view-inspection').hidden = name !== 'inspection';
   $('view-er').hidden = name !== 'er';
   $('view-access').hidden = name !== 'access';
+  $('view-snapshot').hidden = name !== 'snapshot';
   for (const a of document.querySelectorAll('#views a')) {
     if (a.dataset.view === name) {
       a.setAttribute('aria-current', 'page');
@@ -133,7 +147,9 @@ function route() {
       a.removeAttribute('aria-current');
     }
   }
-  if (name === 'access') {
+  if (name === 'snapshot') {
+    snapshot.show();
+  } else if (name === 'access') {
     access.show();
   } else if (name === 'inspection') {
     loadInspection();
@@ -162,6 +178,16 @@ async function toggleLayer(id) {
     return;
   }
   const def = state.layerDefs.find((d) => d.id === id);
+  if (def.local) {
+    // 差分のレイヤーは、スナップショットを比べた結果から作る。まだ無ければ、ビューへ案内する
+    if (!state.diff) {
+      setStatus('差分がありません。「スナップショット」ビューで、基準のスナップショットを選んでください');
+      return;
+    }
+    state.active.push({ id, params: {}, result: diffResult(), loading: false });
+    refreshLayers();
+    return;
+  }
   const entry = { id, params: {}, result: null, loading: false };
   state.active.push(entry);
   if (def.parameters.length > 0) {
@@ -171,6 +197,25 @@ async function toggleLayer(id) {
     return; // 利用者を選んだ時に読む
   }
   await loadLayer(entry);
+}
+
+function diffResult() {
+  const ids = [...state.tree.nodes.values()].filter((n) => !n.virtual).map((n) => n.id);
+  return diffLayerResult(state.diff, ids);
+}
+
+/** スナップショットの差分が変わったとき。重ねているレイヤーの結果を作り直す（差分が無くなったら外す）。 */
+function setDiff(diff) {
+  state.diff = diff;
+  const index = state.active.findIndex((l) => l.id === 'diff');
+  if (index >= 0) {
+    if (diff) {
+      state.active[index].result = diffResult();
+    } else {
+      state.active.splice(index, 1);
+    }
+    refreshLayers();
+  }
 }
 
 async function ensureUsers() {
@@ -719,6 +764,25 @@ const access = initAccess({
     route();
     goto(id);
   },
+});
+const snapshot = initSnapshot({
+  getJson,
+  esc,
+  getTenantId: () => (tenant.id == null ? null : Number(tenant.id)),
+  inTree: (id) => Boolean(state.tree?.nodes.get(id)),
+  openSite: (id) => {
+    location.hash = '#tree';
+    route();
+    goto(id);
+  },
+  showOnTree: async () => {
+    location.hash = '#tree';
+    route();
+    if (!state.active.some((l) => l.id === 'diff')) {
+      await toggleLayer('diff');
+    }
+  },
+  onDiff: setDiff,
 });
 showSession();
 boot();
