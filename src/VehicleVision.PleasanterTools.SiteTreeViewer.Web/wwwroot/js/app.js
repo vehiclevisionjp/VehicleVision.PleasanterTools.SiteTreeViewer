@@ -4,6 +4,7 @@ import { buildTree, cullNodes, defaultCollapsed, expandAncestors, findMatches, f
 import { hullPathForRects } from './lib/hull.mjs';
 import { fitText } from './lib/text-fit.mjs';
 import { getLayerUi, mergeMarks } from './lib/layers.mjs';
+import { initExport } from './export-ui.js';
 import { renderInspection } from './lib/inspection.mjs';
 
 const NODE = { nodeW: 210, nodeH: 60, gapX: 28, gapY: 56 };
@@ -692,5 +693,6 @@ async function showSession() {
   }
 }
 
+initExport({ state, node: NODE, typeInfo, getJson });
 showSession();
 boot();
