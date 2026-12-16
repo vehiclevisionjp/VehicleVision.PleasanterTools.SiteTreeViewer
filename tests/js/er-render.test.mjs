@@ -26,7 +26,7 @@ const layout = layoutEr(model);
 const typeInfo = (t) => ({ icon: t === 'Issues' ? 'task_alt' : 'table_chart', label: t === 'Issues' ? '課題管理' : '記録管理' });
 const palette = Object.fromEntries(PALETTE_KEYS.map((k, i) => [k, `#${(0x102030 + i * 0x070503).toString(16).padStart(6, '0')}`]));
 
-test('画面の描画: 箱・線・注記・多重度・リンク切れ・操作の印', () => {
+test('画面の描画: サイト・線・注記・多重度・リンク切れ・操作の印', () => {
   const ink = Object.fromEntries(['surface', 'text', 'muted', 'borderStrong', 'primarySubtle', 'primaryEdge', 'primaryText', 'success', 'danger', 'warning', 'onFill'].map((k) => [k, `var(--${k})`]));
   const { defs, body } = renderEr({ layout, model, mode: 'screen', ink, icon: (n, x, y, s) => `<text class="er-icon">${n}</text>`, mix: (c) => c, typeInfo, selected: '5' });
   assert.match(body, /data-er-key="5"/);

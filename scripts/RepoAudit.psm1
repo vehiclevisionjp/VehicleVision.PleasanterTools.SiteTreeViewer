@@ -292,7 +292,7 @@ function Get-AuditCoreReferences {
 function Test-AuditCoreDependency {
     # LICENSING.md の core の印と、csproj の Core 参照の食い違い。
     # 印が none / off なのに Core のパッケージへ依存していれば差。印が on / library の場合は、依存が無くても
-    # ここでは何も言わない（従来どおり。DotNetClient が Core.Contracts へ依存する前に印が on になる順序でも、差にしない）。
+    # ここでは何も報告しない（従来どおり。DotNetClient が Core.Contracts へ依存する前に印が on になる順序でも、差にしない）。
     # 戻り値は $null（判定しない）または @{ status; details }。
     param([AllowEmptyString()][string]$Core, [array]$References)
     if ($Core -cnotin 'none', 'off') { return $null }

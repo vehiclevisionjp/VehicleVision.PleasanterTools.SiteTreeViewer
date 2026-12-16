@@ -112,7 +112,7 @@ if (auth.Enabled)
 
     if (auth.Password.Enabled && await app.Services.GetRequiredService<IAdminUserStore>().CountAsync().ConfigureAwait(false) == 0)
     {
-        // 最初の管理者がまだ居ない。作るまで、アプリ専用のアカウントでは入れない
+        // 最初の管理者がまだ存在しない。作るまで、アプリ専用のアカウントでは入れない
         app.Logger.LogWarning(
             auth.Exposed && auth.Password.SetupToken is null
                 ? "No administrator exists yet, and {Setting} is not set, so the first administrator cannot be created. Set it, restart, and open the login page."

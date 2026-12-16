@@ -2,11 +2,11 @@
 // 左から右へ層を並べる。線の向き（リンクを持つ側 → リンク先）が左から右になる。
 // 手順: 連結成分に分ける → 循環を除く（逆向きの線として扱う）→ 最長経路で層を決める → 重心法で層内の順序を決める
 //       → 層内の y を近傍へ寄せる → 成分を行折り返しで敷き詰める → 線を結ぶ。
-// 限界: 層をまたぐ線に中継点は入れない（交差は重心法で減らすが、最小にはしない。またぐ層の箱の上を通ることがある）。
+// 限界: 層をまたぐ線に中継点は入れない（交差は重心法で減らすが、最小にはしない。またぐ層のサイトの上を通ることがある）。
 
 export const ER_BOX = Object.freeze({ w: 250, headerH: 46, rowH: 20, padB: 14, maxRows: 6, gapX: 210, gapY: 30, gapComp: 56 });
 
-/** 箱の高さ。行は maxRows まで（超えた分は「ほか N 行」の 1 行）。 */
+/** サイトの高さ。行は maxRows まで（超えた分は「ほか N 行」の 1 行）。 */
 export function boxHeight(node, opt = ER_BOX) {
   const rows = node.rows.length;
   const shown = rows === 0 ? 0 : Math.min(rows, opt.maxRows) + (rows > opt.maxRows ? 1 : 0);
@@ -50,7 +50,7 @@ function connectedComponents(placed, edges) {
     const r = find(p.key);
     (groups.get(r) ?? groups.set(r, []).get(r)).push(p);
   }
-  // 大きい成分から（同数なら、先頭の箱の並びで安定させる）
+  // 大きい成分から（同数なら、先頭のサイトの並びで安定させる）
   return [...groups.values()].sort((a, b) => b.length - a.length || placed.indexOf(a[0]) - placed.indexOf(b[0]));
 }
 
@@ -73,7 +73,7 @@ function layoutComponent(members, edges, index, opt) {
     inn.get(e.to).push(e.from);
   }
 
-  // 1. 循環を除く（深さ優先。灰色の相手へ戻る線を逆向きにする）。始点は、入る線のない箱を先に
+  // 1. 循環を除く（深さ優先。灰色の相手へ戻る線を逆向きにする）。始点は、入る線のないサイトを先に
   const dag = new Map(members.map((m) => [m.key, new Set()]));
   const state = new Map();
   const starts = [...members].sort((a, b) => (inn.get(a.key).length - inn.get(b.key).length) || order.get(a.key) - order.get(b.key));
@@ -105,7 +105,7 @@ function layoutComponent(members, edges, index, opt) {
     }
   }
 
-  // 2. 層: 最長経路（Kahn の順）。入る線のない箱は、後ろへ寄せて線を短くする
+  // 2. 層: 最長経路（Kahn の順）。入る線のないサイトは、後ろへ寄せて線を短くする
   const indeg = new Map(members.map((m) => [m.key, 0]));
   for (const [, tos] of dag) {
     for (const t of tos) {
@@ -265,7 +265,7 @@ function packComponents(laid, opt) {
 // ---- 線 ----------------------------------------------------------------
 
 /**
- * 線を結ぶ。箱の左右の辺に、つなぐ位置を散らす。
+ * 線を結ぶ。サイトの左右の辺に、つなぐ位置を散らす。
  * 向き: 右の層へ（右辺 → 左辺）・左の層へ（左辺 → 右辺）・同じ層（右辺どうし）・自己参照（右辺の輪）。
  */
 function routeEdges(edges, index, opt) {
@@ -392,7 +392,7 @@ const overlaps = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b
 const bboxOf = (pts) => ({ x1: Math.min(...pts.map((p) => p.x)), y1: Math.min(...pts.map((p) => p.y)), x2: Math.max(...pts.map((p) => p.x)), y2: Math.max(...pts.map((p) => p.y)) });
 const unionBox = (a, b) => ({ x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1), x2: Math.max(a.x2, b.x2), y2: Math.max(a.y2, b.y2) });
 
-/** 表示範囲（ワールド座標）と交わる箱・線だけ（遅延描画）。 */
+/** 表示範囲（ワールド座標）と交わるサイト・線だけ（遅延描画）。 */
 export function cullEr(layout, view, margin = 0) {
   const l = view.x - margin;
   const t = view.y - margin;

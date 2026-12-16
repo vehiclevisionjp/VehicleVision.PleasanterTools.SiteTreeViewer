@@ -1,6 +1,6 @@
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
 
-/// <summary>ER ビューの箱になるテーブルサイト。</summary>
+/// <summary>ER ビューに描くテーブルサイト。</summary>
 public sealed record ErEntity(long SiteId, string Title, string ReferenceType);
 
 /// <summary>

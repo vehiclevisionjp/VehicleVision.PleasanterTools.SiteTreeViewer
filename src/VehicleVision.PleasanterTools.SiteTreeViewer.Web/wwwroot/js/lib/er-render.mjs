@@ -1,4 +1,4 @@
-// ER 図の SVG の部品（箱・線・注記）を文字列にする。画面と書き出しで同じ関数を使う（モードだけ違う）。DOM に触れない。
+// ER 図の SVG の部品（サイト・線・注記）を文字列にする。画面と書き出しで同じ関数を使う（モードだけ違う）。DOM に触れない。
 //  - screen: 色は CSS の変数（var(--color-…)）を style で指定する。アイコンはフォントの合字。クリックの印（data-*）を付ける
 //  - export: 色は実際の値（HEX）を属性で直接指定する。アイコンは字形の輪郭（<path>）。操作の印は付けない
 // 文字の見た目は、クラス（er-title など）で決める。画面は sitetree.css、書き出しは <style>（export-er.mjs）が定義する。
@@ -9,9 +9,9 @@ import { ER_BOX } from './er-layout.mjs';
 export const ER_LEGEND = [
   { icon: 'arrow_right_alt', text: '矢印 ＝ リンク列（リンクを持つ側 → リンク先）。線に列名' },
   { icon: 'tag', text: 'N・1 ＝ 多重度（リンクを持つ側が N、リンク先が 1）' },
-  { icon: 'manage_search', text: 'ルックアップ ＝ リンク先の列の値を入れる（線の 2 行目と、箱の中の「←」の行）' },
+  { icon: 'manage_search', text: 'ルックアップ ＝ リンク先の列の値を入れる（線の 2 行目と、サイトの中の「←」の行）' },
   { icon: 'link_off', text: '赤の破線と ✕ ＝ リンク切れ（リンク先が存在しない・削除済み）' },
-  { icon: 'open_in_new', text: '淡い破線の箱 ＝ 範囲の外のサイト' },
+  { icon: 'open_in_new', text: '淡い破線のサイト ＝ 範囲の外のサイト' },
 ];
 
 const DIM = 0.45;
@@ -31,8 +31,8 @@ const num = (v) => Math.round(v * 100) / 100;
  * @param {Map<number,object>} [p.marks] サイト ID → 合成した印（mergeMarks の結果）
  * @param {(key:string)=>string} [p.groupColor] まとまりのキー → 色
  * @param {(type:string)=>{icon:string,label:string}} p.typeInfo
- * @param {string|null} [p.selected] 選んだ箱のキー
- * @param {{nodes:object[],edges:object[]}} [p.cull] 描く箱・線（省略で全部）
+ * @param {string|null} [p.selected] 選んだサイトのキー
+ * @param {{nodes:object[],edges:object[]}} [p.cull] 描くサイト・線（省略で全部）
  * @returns {{defs:string,body:string}}
  */
 export function renderEr(p) {
@@ -50,7 +50,7 @@ export function renderEr(p) {
     return markers.get(color);
   };
 
-  // 線（先に描く。箱の下になる）
+  // 線（先に描く。サイトの下になる）
   let edges = '';
   let labels = '';
   let ends = '';

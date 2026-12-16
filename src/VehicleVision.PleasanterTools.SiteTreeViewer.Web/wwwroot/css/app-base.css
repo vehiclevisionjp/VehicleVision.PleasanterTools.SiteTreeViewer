@@ -57,7 +57,7 @@ code, kbd, samp, pre { font-family: var(--font-code); font-size: .9em; }
 hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-6) 0; }
 [hidden] { display: none !important; }
 
-/* フォーカス: キーボードで操作したときだけ、はっきりしたリングを出す(消さない) */
+/* フォーカス: キーボードで操作したときだけ、明確なリングを出す(消さない) */
 :focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* 画面には出さず、読み上げ・検索だけに使う文字(アイコンだけのボタンの名前など) */
