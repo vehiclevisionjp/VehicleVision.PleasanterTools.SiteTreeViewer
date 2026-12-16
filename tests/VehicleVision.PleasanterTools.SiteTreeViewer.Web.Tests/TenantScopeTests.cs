@@ -15,6 +15,7 @@ public sealed class TenantScopeTests
 
     [Theory]
     [InlineData("/api/tenants")]
+    [InlineData("/api/links")]
     [InlineData("/api/access/principals")]
     [InlineData("/api/access/scope")]
     [InlineData("/api/access/reverse?type=user&id=1")]
@@ -34,6 +35,7 @@ public sealed class TenantScopeTests
     [InlineData("/api/layers/access?tenantId=2&userId=1")]
     [InlineData("/api/layers/inspection?tenantId=2")]
     [InlineData("/api/inspection?tenantId=2")]
+    [InlineData("/api/links?tenantId=2")]
     [InlineData("/api/export/sites?tenantId=2")]
     [InlineData("/api/access/principals?tenantId=2")]
     [InlineData("/api/access/reverse?tenantId=2&type=user&id=1")]

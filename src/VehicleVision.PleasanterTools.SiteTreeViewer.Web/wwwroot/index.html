@@ -60,13 +60,52 @@
         </div>
       </div>
       <div class="stv-layer-options" id="layer-options" hidden></div>
-      <div class="stv-legend" id="legend" aria-label="凡例" hidden></div>
+      <div class="stv-legend stv-legend-layers" id="legend" aria-label="凡例" hidden></div>
       <div class="stv-canvas-wrap">
         <svg id="canvas" class="stv-canvas" role="group" aria-label="サイトツリーの樹形図" tabindex="0"></svg>
         <p class="stv-status" id="status" role="status" aria-live="polite">読み込み中</p>
       </div>
       <section class="stv-detail" id="detail" aria-label="サイトの詳細" aria-live="polite">
         <p class="stv-detail-empty">サイトのカードを選ぶと、ここに詳細を出します。</p>
+      </section>
+    </section>
+
+    <section id="view-er" class="stv-view" aria-label="ER ビュー" hidden>
+      <div class="stv-toolbar">
+        <div class="stv-layers" role="group" aria-label="レイヤー（重ねる／外す）"></div>
+        <label class="stv-er-scope">
+          <span class="material-symbols-rounded" aria-hidden="true">filter_center_focus</span>
+          <span class="visually-hidden">範囲</span>
+          <select class="vv-select" id="er-scope" title="ER 図に出す範囲（フォルダ）"></select>
+        </label>
+        <label class="vv-check"><input type="checkbox" id="er-external" checked><span><span class="material-symbols-rounded" aria-hidden="true">open_in_new</span> 範囲外のリンク先も出す</span></label>
+        <label class="vv-check"><input type="checkbox" id="er-isolated"><span><span class="material-symbols-rounded" aria-hidden="true">crop_square</span> リンクのない表も出す</span></label>
+        <label class="stv-search">
+          <span class="material-symbols-rounded" aria-hidden="true">search</span>
+          <span class="visually-hidden">箱の検索</span>
+          <input class="vv-input" id="er-search" type="search" placeholder="サイト名・ID で検索" autocomplete="off">
+        </label>
+        <span class="stv-search-count" id="er-search-count" aria-live="polite"></span>
+        <div class="stv-zoom" role="group" aria-label="表示">
+          <button type="button" class="vv-btn vv-btn-sm" id="er-zoom-out" aria-label="縮小" title="縮小"><span class="material-symbols-rounded" aria-hidden="true">remove</span></button>
+          <button type="button" class="vv-btn vv-btn-sm" id="er-zoom-in" aria-label="拡大" title="拡大"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
+          <button type="button" class="vv-btn vv-btn-sm" id="er-zoom-fit" aria-label="全体を表示" title="全体を表示"><span class="material-symbols-rounded" aria-hidden="true">fit_screen</span></button>
+        </div>
+        <div class="stv-export" role="group" aria-label="書き出し">
+          <button type="button" class="vv-btn vv-btn-sm" id="er-export-open" aria-label="ER 図の書き出し（SVG・PNG）" title="ER 図の書き出し（SVG・PNG）"><span class="material-symbols-rounded" aria-hidden="true">download</span></button>
+        </div>
+      </div>
+      <div class="stv-layer-options" hidden></div>
+      <div class="stv-legend stv-legend-layers" aria-label="レイヤーの凡例" hidden></div>
+      <div class="stv-legend" id="er-legend" aria-label="ER 図の凡例"></div>
+      <p class="stv-er-summary" id="er-summary"><span class="material-symbols-rounded" aria-hidden="true">schema</span> <span id="er-summary-text"></span></p>
+      <div class="stv-canvas-wrap">
+        <svg id="er-canvas" class="stv-canvas" role="group" aria-label="テーブルサイトのリンクの関係図（ER 図）" tabindex="0"></svg>
+        <p class="stv-status" id="er-status" role="status" aria-live="polite"></p>
+        <div class="stv-er-guard" id="er-guard" hidden></div>
+      </div>
+      <section class="stv-detail" id="er-detail" aria-label="箱の詳細" aria-live="polite">
+        <p class="stv-detail-empty">箱を選ぶと、ここにリンク列・ルックアップ・レイヤーの詳細を出します。</p>
       </section>
     </section>
 

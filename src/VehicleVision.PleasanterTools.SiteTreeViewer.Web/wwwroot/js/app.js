@@ -6,6 +6,8 @@ import { fitText } from './lib/text-fit.mjs';
 import { getLayerUi, mergeMarks } from './lib/layers.mjs';
 import { initExport } from './export-ui.js';
 import { renderInspection } from './lib/inspection.mjs';
+import { attachPanZoom } from './pan-zoom.js';
+import { initEr } from './er-ui.js';
 import { withTenant } from './lib/access.mjs';
 import { initAccess } from './access-ui.js';
 
@@ -64,9 +66,11 @@ async function getJson(path) {
 }
 
 function setStatus(text, isError = false) {
-  const el = $('status');
-  el.textContent = text;
-  el.setAttribute('role', isError ? 'alert' : 'status');
+  // ツリーと ER ビューは、同じレイヤーの状態を共有する。状況の表示も両方へ出す
+  for (const el of [$('status'), $('er-status')]) {
+    el.textContent = text;
+    el.setAttribute('role', isError ? 'alert' : 'status');
+  }
 }
 
 // ---- 起動 ----------------------------------------------------------------
@@ -116,9 +120,11 @@ function renderViews(views) {
 
 function route() {
   const view = location.hash.replace('#', '') || 'tree';
-  const name = view === 'inspection' || view === 'access' ? view : 'tree';
+  const name = view === 'inspection' || view === 'er' || view === 'access' ? view : 'tree';
+  state.view = name;
   $('view-tree').hidden = name !== 'tree';
   $('view-inspection').hidden = name !== 'inspection';
+  $('view-er').hidden = name !== 'er';
   $('view-access').hidden = name !== 'access';
   for (const a of document.querySelectorAll('#views a')) {
     if (a.dataset.view === name) {
@@ -131,6 +137,8 @@ function route() {
     access.show();
   } else if (name === 'inspection') {
     loadInspection();
+  } else if (name === 'er') {
+    er.show();
   } else {
     render();
   }
@@ -138,9 +146,12 @@ function route() {
 
 // ---- レイヤー ------------------------------------------------------------
 function renderLayerButtons() {
-  $('layers').innerHTML = state.layerDefs
+  const html = state.layerDefs
     .map((d) => `<button type="button" class="stv-layer-btn" data-layer="${esc(d.id)}" aria-pressed="false" title="${esc(d.description)}"><span class="material-symbols-rounded" aria-hidden="true">${esc(d.icon)}</span>${esc(d.name)}<span class="material-symbols-rounded stv-check" aria-hidden="true">check</span></button>`)
     .join('');
+  for (const box of document.querySelectorAll('.stv-layers')) {
+    box.innerHTML = html;
+  }
 }
 
 async function toggleLayer(id) {
@@ -219,18 +230,20 @@ function refreshLayers() {
   }
   render();
   renderDetail();
+  er.refresh();
 }
 
 function renderLayerOptions() {
-  const box = $('layer-options');
+  const boxes = document.querySelectorAll('.stv-layer-options');
   const withParams = state.active.filter((l) => state.layerDefs.find((d) => d.id === l.id).parameters.length > 0);
   if (withParams.length === 0) {
-    box.hidden = true;
-    box.innerHTML = '';
+    for (const box of boxes) {
+      box.hidden = true;
+      box.innerHTML = '';
+    }
     return;
   }
-  box.hidden = false;
-  box.innerHTML = withParams
+  const html = withParams
     .map((l) => {
       const def = state.layerDefs.find((d) => d.id === l.id);
       return def.parameters
@@ -243,6 +256,10 @@ function renderLayerOptions() {
         .join('');
     })
     .join('');
+  for (const box of boxes) {
+    box.hidden = false;
+    box.innerHTML = html;
+  }
   const waiting = withParams.filter((l) => !l.result && !l.loading);
   if (waiting.length > 0) {
     setStatus('利用者を 1 人選んでください');
@@ -250,7 +267,6 @@ function renderLayerOptions() {
 }
 
 function renderLegend() {
-  const box = $('legend');
   const parts = [];
   for (const l of state.active) {
     const def = state.layerDefs.find((d) => d.id === l.id);
@@ -262,8 +278,10 @@ function renderLegend() {
     ];
     parts.push(`<span class="stv-legend-title">${esc(def.name)}</span>${items.join('')}`);
   }
-  box.hidden = parts.length === 0;
-  box.innerHTML = parts.join('');
+  for (const box of document.querySelectorAll('.stv-legend-layers')) {
+    box.hidden = parts.length === 0;
+    box.innerHTML = parts.join('');
+  }
 }
 
 // ---- レイアウト・描画 -----------------------------------------------------
@@ -421,6 +439,17 @@ function itemsHtml(items) {
     .join('')}</dl>`;
 }
 
+/** 有効なレイヤーが返した、サイトの詳細欄の節（ツリーと ER ビューで共通）。 */
+function layerSectionsHtml(id) {
+  let html = '';
+  for (const l of state.active) {
+    for (const s of l.result?.details?.[id] ?? []) {
+      html += `<section data-section="${esc(l.id)}"><h3>${esc(s.title)}</h3>${s.items.length ? itemsHtml(s.items) : ''}${s.note ? `<p class="stv-note">${esc(s.note)}</p>` : ''}</section>`;
+    }
+  }
+  return html;
+}
+
 function renderDetail() {
   const box = $('detail');
   const id = state.selected;
@@ -442,11 +471,10 @@ function renderDetail() {
     base.push({ label: '親', value: `見つからない（ID ${n.parentId}）`, icon: 'warning' });
   }
   let html = `<h2>${esc(n.title)}</h2><div class="stv-sections"><section data-section="base"><h3>サイト</h3>${itemsHtml(base)}</section>`;
-  for (const l of state.active) {
-    for (const s of l.result?.details?.[id] ?? []) {
-      html += `<section data-section="${esc(l.id)}"><h3>${esc(s.title)}</h3>${s.items.length ? itemsHtml(s.items) : ''}${s.note ? `<p class="stv-note">${esc(s.note)}</p>` : ''}</section>`;
-    }
+  if (!n.virtual) {
+    html += `<section data-section="er"><h3>ER ビュー</h3><p class="stv-note">${n.type === 'Sites' ? 'このフォルダの下のテーブルサイトを ER 図で見ます。' : 'このサイトと、リンクでつながるサイトを ER 図で見ます。'}</p><button type="button" class="vv-btn vv-btn-sm" data-open-er="${n.id}"><span class="material-symbols-rounded" aria-hidden="true">schema</span> ER ビューで開く</button></section>`;
   }
+  html += layerSectionsHtml(id);
   if (state.active.length === 0) {
     html += '<section><p class="stv-detail-empty">上のレイヤーを重ねると、承継状態・権限の中身・利用者のアクセスをここに出します。</p></section>';
   }
@@ -524,23 +552,18 @@ function nextMatch() {
 }
 
 // ---- パン・ズーム ---------------------------------------------------------
-function zoomAt(factor, cx, cy) {
-  const t = state.transform;
-  const k = Math.min(2.5, Math.max(0.15, t.k * factor));
-  const f = k / t.k;
-  state.transform = { k, x: cx - (cx - t.x) * f, y: cy - (cy - t.y) * f };
-  document.getElementById('world')?.setAttribute('transform', `translate(${state.transform.x} ${state.transform.y}) scale(${k})`);
-  scheduleRender();
-}
+let panZoom = null;
 
 function bindEvents() {
-  $('layers').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-layer]');
-    if (b) {
-      toggleLayer(b.dataset.layer);
-    }
-  });
-  $('layer-options').addEventListener('change', (e) => {
+  for (const box of document.querySelectorAll('.stv-layers')) {
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-layer]');
+      if (b) {
+        toggleLayer(b.dataset.layer);
+      }
+    });
+  }
+  const onOptionChange = (e) => {
     const sel = e.target.closest('select[data-param-layer]');
     if (!sel) {
       return;
@@ -557,7 +580,10 @@ function bindEvents() {
     }
     entry.params[sel.dataset.param] = sel.value;
     loadLayer(entry);
-  });
+  };
+  for (const box of document.querySelectorAll('.stv-layer-options')) {
+    box.addEventListener('change', onOptionChange);
+  }
   $('search').addEventListener('input', (e) => search(e.target.value));
   $('search').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -565,8 +591,8 @@ function bindEvents() {
       nextMatch();
     }
   });
-  $('zoom-in').addEventListener('click', () => zoomAt(1.2, viewport().w / 2, viewport().h / 2));
-  $('zoom-out').addEventListener('click', () => zoomAt(1 / 1.2, viewport().w / 2, viewport().h / 2));
+  $('zoom-in').addEventListener('click', () => panZoom.zoomBy(1.2));
+  $('zoom-out').addEventListener('click', () => panZoom.zoomBy(1 / 1.2));
   $('zoom-fit').addEventListener('click', fit);
   $('expand-all').addEventListener('click', () => {
     state.collapsed = new Set();
@@ -584,6 +610,11 @@ function bindEvents() {
     const g = e.target.closest('[data-goto]');
     if (g) {
       goto(Number(g.dataset.goto));
+      return;
+    }
+    const o = e.target.closest('[data-open-er]');
+    if (o) {
+      er.open(Number(o.dataset.openEr));
     }
   });
 
@@ -604,61 +635,13 @@ function bindEvents() {
       select(Number(card.dataset.id));
     }
   };
-  let drag = null;
-  svg.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) {
-      return;
-    }
-    drag = { x: e.clientX, y: e.clientY, tx: state.transform.x, ty: state.transform.y, moved: false, target: e.target };
-  });
-  svg.addEventListener('pointermove', (e) => {
-    if (!drag) {
-      return;
-    }
-    const dx = e.clientX - drag.x;
-    const dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) > 4) {
-      drag.moved = true;
-      svg.classList.add('is-panning');
-      svg.setPointerCapture(e.pointerId);
-    }
-    if (drag.moved) {
-      state.transform.x = drag.tx + dx;
-      state.transform.y = drag.ty + dy;
-      document.getElementById('world')?.setAttribute('transform', `translate(${state.transform.x} ${state.transform.y}) scale(${state.transform.k})`);
-      scheduleRender();
-    }
-  });
-  const end = (e) => {
-    if (!drag) {
-      return;
-    }
-    const wasClick = !drag.moved;
-    const target = drag.target;
-    drag = null;
-    svg.classList.remove('is-panning');
-    if (wasClick) {
-      activate(target);
-    }
-    if (e.pointerId != null && svg.hasPointerCapture?.(e.pointerId)) {
-      svg.releasePointerCapture(e.pointerId);
-    }
-  };
-  svg.addEventListener('pointerup', end);
-  svg.addEventListener('pointercancel', () => {
-    drag = null;
-    svg.classList.remove('is-panning');
-  });
-  svg.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const r = svg.getBoundingClientRect();
-    zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
-  }, { passive: false });
-  svg.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target !== svg) {
-      e.preventDefault();
-      activate(e.target);
-    }
+  panZoom = attachPanZoom({
+    svg,
+    worldId: 'world',
+    getTransform: () => state.transform,
+    setTransform: (t) => { state.transform = t; },
+    onActivate: activate,
+    onChange: scheduleRender,
   });
 }
 
@@ -719,7 +702,15 @@ async function showSession() {
   }
 }
 
-initExport({ state, node: NODE, typeInfo, getJson });
+/** ER ビューから、ツリーの該当ノードへ飛ぶ。 */
+function openTree(id) {
+  location.hash = '#tree';
+  route();
+  goto(id);
+}
+
+const er = initEr({ state, getJson, esc, typeInfo, itemsHtml, layerSectionsHtml, openTree, setStatus });
+initExport({ state, node: NODE, typeInfo, getJson, er });
 const access = initAccess({
   getJson,
   esc,

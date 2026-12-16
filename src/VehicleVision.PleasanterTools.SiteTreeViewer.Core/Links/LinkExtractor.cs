@@ -80,8 +80,47 @@ public static partial class LinkExtractor
             return;
         }
 
-        var lookups = link.TryGetProperty("Lookups", out var l) && l.ValueKind == JsonValueKind.Array ? l.GetArrayLength() : 0;
+        var lookups = link.TryGetProperty("Lookups", out var l) ? ReadLookups(l) : [];
         found.TryAdd((columnName.GetString()!, targetId), new ErRelation(siteId, columnName.GetString()!, targetId, origin, lookups));
+    }
+
+    /// <summary>Lookups の配列。From・To が文字列でない項目は読み飛ばす。Type は文字列（Value・DisplayName）でも数値（0・1）でもよい。</summary>
+    private static List<ErLookup> ReadLookups(JsonElement lookups)
+    {
+        var result = new List<ErLookup>();
+        if (lookups.ValueKind != JsonValueKind.Array)
+        {
+            return result;
+        }
+
+        foreach (var item in lookups.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object
+                || !item.TryGetProperty("From", out var from) || from.ValueKind != JsonValueKind.String
+                || !item.TryGetProperty("To", out var to) || to.ValueKind != JsonValueKind.String)
+            {
+                continue;
+            }
+
+            var type = "Value";
+            if (item.TryGetProperty("Type", out var t))
+            {
+                if (t.ValueKind == JsonValueKind.String && string.Equals(t.GetString(), "DisplayName", StringComparison.OrdinalIgnoreCase))
+                {
+                    type = "DisplayName";
+                }
+                else if (t.ValueKind == JsonValueKind.Number && t.TryGetInt32(out var n) && n == 1)
+                {
+                    type = "DisplayName";
+                }
+            }
+
+            // Overwrite は、偽のときだけ保存される（既定は上書きする）
+            var overwrite = !(item.TryGetProperty("Overwrite", out var o) && o.ValueKind == JsonValueKind.False);
+            result.Add(new ErLookup(from.GetString()!, to.GetString()!, type, overwrite));
+        }
+
+        return result;
     }
 
     private static void AddChoices(long siteId, JsonElement column, Dictionary<(string, long), ErRelation> found)
@@ -131,7 +170,7 @@ public static partial class LinkExtractor
                 && long.TryParse(match.Groups["id"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var targetId)
                 && targetId > 0)
             {
-                found.TryAdd((columnName, targetId), new ErRelation(siteId, columnName, targetId, "ChoicesText", 0));
+                found.TryAdd((columnName, targetId), new ErRelation(siteId, columnName, targetId, "ChoicesText", []));
             }
         }
     }

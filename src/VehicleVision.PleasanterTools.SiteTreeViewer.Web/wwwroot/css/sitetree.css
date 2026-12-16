@@ -93,3 +93,38 @@
 .stv-inspect-table { table-layout: fixed; }
 .stv-inspect-table th:nth-child(1) { width: 26%; }
 .stv-inspect-table th:nth-child(2) { width: 6rem; }
+
+/* ER ビュー */
+.stv-er-scope { display: inline-flex; align-items: center; gap: var(--space-1); }
+.stv-er-scope .vv-select { width: auto; max-width: 320px; }
+.stv-toolbar .vv-check { align-items: center; }
+.stv-toolbar .vv-check > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.stv-er-summary { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.stv-er-guard { position: absolute; inset: var(--space-4); margin: auto; max-width: 640px; height: fit-content; padding: var(--space-4); background: var(--color-bg); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); font-size: var(--fs-sm); }
+.stv-er-guard p { margin: 0 0 var(--space-3); }
+.stv-er-guard .material-symbols-rounded { font-size: 20px; vertical-align: middle; }
+.stv-er-guard .er-guard-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.stv-er-actions { margin: var(--space-3) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.stv-er-links, .stv-er-lookups { margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.stv-er-links > li { padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
+.stv-er-lookups { margin-top: var(--space-1); padding-left: calc(var(--space-4) * 1.5); color: var(--color-primary-text); }
+.stv-er-links .material-symbols-rounded, .stv-er-lookups .material-symbols-rounded, .stv-detail h3 .material-symbols-rounded { font-size: 18px; vertical-align: middle; }
+.stv-er-broken { color: var(--color-danger-text); font-weight: 700; }
+.er-box { cursor: pointer; outline: none; }
+.er-box:hover .er-box-rect { stroke: var(--color-primary-edge); }
+.er-box:focus-visible .er-box-rect { stroke: var(--color-primary-text); stroke-width: 3; }
+.er-title { fill: var(--color-text); font-family: var(--font-heading); font-size: 13px; font-weight: 700; }
+.er-sub { fill: var(--color-text-muted); font-size: 11px; }
+.er-row { fill: var(--color-text); font-size: 11px; }
+.er-row.is-muted { fill: var(--color-text-muted); }
+.er-icon { font-family: "Material Symbols Rounded"; font-weight: 400; text-anchor: middle; dominant-baseline: central; }
+.er-label1 { fill: var(--color-text); font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.er-label2 { fill: var(--color-primary-text); font-size: 10px; dominant-baseline: central; }
+.er-label2.is-broken { fill: var(--color-danger-text); }
+.er-mult { fill: var(--color-text); font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke-width: 3px; }
+.er-pill { cursor: pointer; }
+.er-pill-text { fill: var(--color-primary-text); font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.er-tree-btn { cursor: pointer; outline: none; }
+.er-tree-btn:hover circle, .er-tree-btn:focus-visible circle { stroke: var(--color-primary-edge); }
+.er-edge, .er-label { pointer-events: none; }
+#view-er .stv-canvas-wrap { height: min(72vh, 780px); }
