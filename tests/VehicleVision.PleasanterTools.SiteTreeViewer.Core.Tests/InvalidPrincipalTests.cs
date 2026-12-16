@@ -74,7 +74,7 @@ public sealed class InvalidPrincipalTests
             new(1, 0, 0, 1, 511), new(2, 0, 99, 0, 1),
         ];
         var report = SiteInspector.Inspect(new InspectionInput(
-            sites, [new(1, 1), new(2, 2)], rows, Depts, Groups, Users, new HashSet<long>(), new Links.LinkReport([], [], [], [])));
+            sites, [new(1, 1), new(2, 2)], rows, Depts, Groups, Users, Trash.GoneSites.None, new Links.LinkReport([], [], [], [])));
 
         var inspectionCount = report.Items.Single(i => i.Kind == InspectionKinds.InvalidPrincipal).Findings.Count;
 

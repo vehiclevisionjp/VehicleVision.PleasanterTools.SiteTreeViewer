@@ -52,7 +52,8 @@ registerLayer({
     { icon: 'more_horiz', text: '灰色の点線＝独自の権限を持つサイトの枝' },
     { icon: 'content_cut', text: '親の承継を切っている（独自の権限を持つ）。枝に ✂' },
     { icon: 'north_east', text: '親とは別のサイトから承継している。枝に ↗' },
-    { icon: 'help', text: '承継元が見つからない。枝に ？' },
+    { icon: 'delete', text: '承継元がゴミ箱にある（ゴミ箱から戻せる）。枝に ✕' },
+    { icon: 'search_off', text: '承継元が見つからない（物理的に削除済み、または存在しない）。枝に ？' },
   ],
 });
 registerLayer({

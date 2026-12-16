@@ -1,4 +1,5 @@
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Access;
 
@@ -152,13 +153,24 @@ public static class AccessReverse
         var sitesById = data.Sites.ToDictionary(s => s.SiteId);
         var resultByHolder = new Dictionary<long, AccessResult>();
         var sites = new List<ReverseSite>();
-        var undecidable = 0;
+        var inTrash = 0;
+        var missing = 0;
+        var gone = data.Gone ?? GoneSites.None;
         foreach (var site in data.Sites)
         {
             var holder = holderOf.GetValueOrDefault(site.SiteId, site.SiteId);
             if (!sitesById.ContainsKey(holder))
             {
-                undecidable++; // 承継元が見つからない（判定できない）
+                // 承継元が見つからない（判定できない）。ゴミ箱にあるものと、見つからないものを分けて数える
+                if (gone.InTrash(holder))
+                {
+                    inTrash++;
+                }
+                else
+                {
+                    missing++;
+                }
+
                 continue;
             }
 
@@ -185,9 +197,14 @@ public static class AccessReverse
                 [.. result.Unresolved.Select(u => u.Label)]));
         }
 
-        if (undecidable > 0)
+        if (inTrash > 0)
         {
-            notes.Add($"承継元が見つからないサイトが {undecidable} 件あり、判定できないため、一覧に含めていない");
+            notes.Add($"承継元がゴミ箱にあるサイトが {inTrash} 件あり、判定できないため、一覧に含めていない（ゴミ箱から戻せる）");
+        }
+
+        if (missing > 0)
+        {
+            notes.Add($"承継元が見つからないサイト（物理的に削除済み、または存在しない）が {missing} 件あり、判定できないため、一覧に含めていない");
         }
 
         var ordered = sites.OrderBy(s => s.State == "ok" ? 0 : 1).ThenBy(s => s.Path, StringComparer.CurrentCulture).ThenBy(s => s.SiteId).ToList();

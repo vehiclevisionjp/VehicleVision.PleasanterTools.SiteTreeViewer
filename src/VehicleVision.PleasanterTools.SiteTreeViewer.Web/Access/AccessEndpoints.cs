@@ -2,6 +2,7 @@ using System.Globalization;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Access;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Web.Access;
 
@@ -36,15 +37,19 @@ internal static class AccessEndpoints
                 return Results.BadRequest(new { error = "The id is required." });
             }
 
+            var sites = await reader.GetSitesAsync(ct).ConfigureAwait(false);
+            var inheritances = await reader.GetInheritancesAsync(ct).ConfigureAwait(false);
+            var users = await reader.GetUsersAsync(ct).ConfigureAwait(false);
             var data = new AccessData(
-                await reader.GetSitesAsync(ct).ConfigureAwait(false),
-                await reader.GetInheritancesAsync(ct).ConfigureAwait(false),
+                sites,
+                inheritances,
                 await reader.GetSitePermissionsAsync(ct).ConfigureAwait(false),
                 await reader.GetDeptsAsync(ct).ConfigureAwait(false),
                 await reader.GetGroupsAsync(ct).ConfigureAwait(false),
-                await reader.GetUsersAsync(ct).ConfigureAwait(false),
+                users,
                 await reader.GetGroupMembersAsync(ct).ConfigureAwait(false),
-                type == "group" ? await access.GetGroupChildrenAsync(ct).ConfigureAwait(false) : []);
+                type == "group" ? await access.GetGroupChildrenAsync(ct).ConfigureAwait(false) : [],
+                await GoneSites.LoadAsync(reader, GoneSites.LostIds(sites, inheritances), ct, users).ConfigureAwait(false));
             try
             {
                 return type switch

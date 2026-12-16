@@ -72,14 +72,18 @@ public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReade
 
     public async Task<IReadOnlySet<long>> GetDeletedSiteIdsAsync(
         IReadOnlyCollection<long> siteIds,
+        CancellationToken cancellationToken) =>
+        (await GetDeletedSitesAsync(siteIds, cancellationToken).ConfigureAwait(false)).Select(d => d.SiteId).ToHashSet();
+
+    public async Task<IReadOnlyList<Trash.DeletedSite>> GetDeletedSitesAsync(
+        IReadOnlyCollection<long> siteIds,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(siteIds);
-        var result = new HashSet<long>();
+        var result = new List<Trash.DeletedSite>();
         foreach (var batch in siteIds.Distinct().Chunk(DeletedSiteBatchSize))
         {
-            var rows = await QueryAsync<long>(_sql.DeletedSites, new { ids = batch }, cancellationToken).ConfigureAwait(false);
-            result.UnionWith(rows);
+            result.AddRange(await QueryAsync<Trash.DeletedSite>(_sql.DeletedSites, new { ids = batch }, cancellationToken).ConfigureAwait(false));
         }
 
         return result;

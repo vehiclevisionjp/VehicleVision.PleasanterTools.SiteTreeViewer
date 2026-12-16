@@ -82,7 +82,7 @@ test('注記の 2 行目: ルックアップ・リンク切れ', () => {
     edges: [edge(1, 2, 'ClassA', { lookups: [{ from: 'Title', to: 'ClassB', type: 'Value' }, { from: 'X', to: 'Y', type: 'Value' }] }), edge(1, 2, 'ClassB', { broken: true, reason: 'Deleted' })],
   });
   assert.equal(l.edges[0].label.second, 'Title → ClassB ほか 1');
-  assert.equal(l.edges[1].label.second, 'リンク切れ（削除済み）');
+  assert.equal(l.edges[1].label.second, 'リンク切れ（ゴミ箱にある）');
 });
 
 test('遅延描画: 表示範囲と交わるサイト・線だけ', () => {

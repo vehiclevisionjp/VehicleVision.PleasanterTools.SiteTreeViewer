@@ -1,3 +1,5 @@
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
+
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 
 /// <summary>
@@ -29,15 +31,19 @@ public sealed class PermissionsLayer : ILayer
             await context.DeptsAsync(cancellationToken).ConfigureAwait(false),
             await context.GroupsAsync(cancellationToken).ConfigureAwait(false),
             await context.UsersAsync(cancellationToken).ConfigureAwait(false));
-        return Build(sites, inheritances, rows, names);
+        var users = await context.UsersAsync(cancellationToken).ConfigureAwait(false);
+        var gone = await GoneSites.LoadAsync(context.Reader, GoneSites.LostIds(sites, inheritances), cancellationToken, users).ConfigureAwait(false);
+        return Build(sites, inheritances, rows, names, gone);
     }
 
     internal static LayerResult Build(
         IReadOnlyList<SiteNode> sites,
         IReadOnlyList<SiteInheritance> inheritances,
         IReadOnlyList<PermissionRow> rows,
-        PrincipalNames names)
+        PrincipalNames names,
+        GoneSites? gone = null)
     {
+        gone ??= GoneSites.None;
         var byId = sites.ToDictionary(s => s.SiteId);
         var holderOf = inheritances.ToDictionary(i => i.SiteId, i => i.InheritPermission);
         var rowsByHolder = rows.GroupBy(r => r.ReferenceId).ToDictionary(g => g.Key, g => g.OrderBy(PrincipalNames.Order).ThenBy(r => names.Describe(r).Name, StringComparer.Ordinal).ToList());
@@ -56,7 +62,7 @@ public sealed class PermissionsLayer : ILayer
 
             var title = own
                 ? "権限の中身"
-                : byId.TryGetValue(holder, out var holderSite) ? $"権限の中身（{holderSite.Title} から承継）" : $"権限の中身（承継元 ID {holder} は見つからない）";
+                : byId.TryGetValue(holder, out var holderSite) ? $"権限の中身（{holderSite.Title} から承継）" : $"権限の中身（承継元 ID {holder} が{gone.Status(holder)}）";
             var items = holderRows
                 .Select(row =>
                 {

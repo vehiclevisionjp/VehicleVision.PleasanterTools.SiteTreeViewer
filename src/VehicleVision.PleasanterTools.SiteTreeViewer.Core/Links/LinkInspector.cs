@@ -1,8 +1,9 @@
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
 
-/// <summary>リンクを取り出し、リンク切れ（リンク先が存在しない・削除済み）を点検する。</summary>
+/// <summary>リンクを取り出し、リンク切れ（リンク先がゴミ箱にある・見つからない）を点検する。</summary>
 public static class LinkInspector
 {
     public static async Task<LinkReport> InspectAsync(IPleasanterReader reader, CancellationToken cancellationToken)
@@ -26,8 +27,8 @@ public static class LinkInspector
         }
 
         var missing = relations.Select(r => r.TargetSiteId).Where(id => !existing.ContainsKey(id)).Distinct().ToList();
-        var deleted = await reader.GetDeletedSiteIdsAsync(missing, cancellationToken).ConfigureAwait(false);
-        return Build(sites, candidates, relations, unreadable, deleted);
+        var gone = await GoneSites.LoadAsync(reader, missing, cancellationToken).ConfigureAwait(false);
+        return Build(sites, candidates, relations, unreadable, gone);
     }
 
     internal static LinkReport Build(
@@ -35,7 +36,7 @@ public static class LinkInspector
         IReadOnlyList<SiteSettingsRaw> candidates,
         IReadOnlyList<ErRelation> relations,
         IReadOnlyList<UnreadableSettings> unreadable,
-        IReadOnlySet<long> deletedSiteIds)
+        GoneSites gone)
     {
         var byId = sites.ToDictionary(s => s.SiteId);
         var titles = candidates.ToDictionary(c => c.SiteId, c => c.Title);
@@ -46,7 +47,10 @@ public static class LinkInspector
                 titles.GetValueOrDefault(r.SourceSiteId, string.Empty),
                 r.ColumnName,
                 r.TargetSiteId,
-                deletedSiteIds.Contains(r.TargetSiteId) ? "Deleted" : "Missing"))
+                gone.InTrash(r.TargetSiteId) ? "Deleted" : "Missing",
+                gone.TitleOf(r.TargetSiteId),
+                gone.DeletedAt(r.TargetSiteId),
+                gone.DeletedBy(r.TargetSiteId)))
             .OrderBy(b => b.SourceSiteId)
             .ThenBy(b => b.ColumnName, StringComparer.Ordinal)
             .ToList();

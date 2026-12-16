@@ -42,6 +42,7 @@ export SITETREEVIEWER_DB_CONNECTIONSTRING='Server=db.example;Database=Implem.Ple
 
 方言差は `PleasanterSql`（1 か所）に閉じ込める。識別子は `[名前]` と書き、`SqlDialect.Format` が変換する。
 削除済みサイトの ID の検索は、SQL Server のパラメータ数の上限（2,100）に備えて、1,000 件ずつに分けて引く。
+ゴミ箱（`Sites_deleted`）の検索は、指した ID だけを、テナントで絞って読む（`SiteId`・`ParentId`・`Title`・`ReferenceType`・`Updator`・`UpdatedTime`。3 つの DB で同じ列名）。集合として使うので `ORDER BY` は付けない（[ゴミ箱と見つからないサイト](ゴミ箱と見つからないサイト.md)）。
 
 ### 暗号化
 

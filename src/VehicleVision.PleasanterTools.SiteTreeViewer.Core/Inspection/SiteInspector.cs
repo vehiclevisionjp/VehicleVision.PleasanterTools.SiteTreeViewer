@@ -1,6 +1,7 @@
 using System.Globalization;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Inspection;
 
@@ -21,15 +22,9 @@ public static class SiteInspector
         var users = await reader.GetUsersAsync(cancellationToken).ConfigureAwait(false);
         var links = await LinkInspector.InspectAsync(reader, cancellationToken).ConfigureAwait(false);
 
-        // 参照先が Sites に無いものだけ、削除済み（Sites_deleted）かどうかを引く
-        var existing = sites.Select(s => s.SiteId).ToHashSet();
-        var lost = sites.Select(s => s.ParentId)
-            .Concat(inheritances.Select(i => i.InheritPermission))
-            .Where(id => id != 0 && !existing.Contains(id))
-            .Distinct()
-            .ToList();
-        var deleted = await reader.GetDeletedSiteIdsAsync(lost, cancellationToken).ConfigureAwait(false);
-        return Inspect(new InspectionInput(sites, inheritances, permissions, depts, groups, users, deleted, links));
+        // 参照先が Sites に無いものだけ、ゴミ箱（Sites_deleted）にあるかを引く
+        var gone = await GoneSites.LoadAsync(reader, GoneSites.LostIds(sites, inheritances), cancellationToken, users).ConfigureAwait(false);
+        return Inspect(new InspectionInput(sites, inheritances, permissions, depts, groups, users, gone, links));
     }
 
     public static InspectionReport Inspect(InspectionInput input)
@@ -56,8 +51,10 @@ public static class SiteInspector
 
         string TitleOf(long id) => byId.TryGetValue(id, out var s) ? s.Title : string.Empty;
         string Id(long id) => id.ToString(CultureInfo.InvariantCulture);
-        string Gone(long id) => input.DeletedSiteIds.Contains(id) ? "削除済み" : "存在しない";
-        string GoneReason(long id) => input.DeletedSiteIds.Contains(id) ? InspectionReasons.Deleted : InspectionReasons.Missing;
+        // 「ゴミ箱にある」と「見つからない」を区別する（ゴミ箱にあれば、削除前のタイトルと、削除した時刻・利用者も添える）
+        string GoneReason(long id) => input.Gone.InTrash(id) ? InspectionReasons.Deleted : InspectionReasons.Missing;
+        string GoneText(string role, long id) =>
+            $"{role}（ID {Id(id)}）が{input.Gone.Status(id)}" + (input.Gone.Facts(id) is { } facts ? $"。{facts}" : string.Empty);
 
         var noPermission = new List<InspectionFinding>();
         var inheritMissing = new List<InspectionFinding>();
@@ -69,7 +66,7 @@ public static class SiteInspector
             if (!own && !byId.ContainsKey(holder))
             {
                 inheritMissing.Add(new InspectionFinding(
-                    site.SiteId, site.Title, GoneReason(holder), $"承継元（ID {Id(holder)}）が{Gone(holder)}"));
+                    site.SiteId, site.Title, GoneReason(holder), GoneText("承継元", holder)));
             }
             else if (!inCycle.Contains(site.SiteId) && !rowsByHolder.ContainsKey(holder))
             {
@@ -85,7 +82,7 @@ public static class SiteInspector
             if (site.ParentId != 0 && site.ParentId != site.SiteId && !byId.ContainsKey(site.ParentId))
             {
                 parentMissing.Add(new InspectionFinding(
-                    site.SiteId, site.Title, GoneReason(site.ParentId), $"親（ID {Id(site.ParentId)}）が{Gone(site.ParentId)}"));
+                    site.SiteId, site.Title, GoneReason(site.ParentId), GoneText("親", site.ParentId)));
             }
         }
 
@@ -107,8 +104,7 @@ public static class SiteInspector
         {
             var title = byId.TryGetValue(b.SourceSiteId, out var s) ? s.Title : b.SourceTitle;
             var reason = b.Reason == InspectionReasons.Deleted ? InspectionReasons.Deleted : InspectionReasons.Missing;
-            links.Add(new InspectionFinding(
-                b.SourceSiteId, title, reason, $"列「{b.ColumnName}」のリンク先（サイト ID {Id(b.TargetSiteId)}）が{(reason == InspectionReasons.Deleted ? "削除済み" : "存在しない")}"));
+            links.Add(new InspectionFinding(b.SourceSiteId, title, reason, BrokenLinkText(b, reason)));
         }
 
         foreach (var u in input.Links.Unreadable)
@@ -119,11 +115,11 @@ public static class SiteInspector
         var items = new List<InspectionItem>
         {
             Item(InspectionKinds.NoPermission, "誰にも権限がないサイト", "権限なし", "lock_open", "権限の持ち主に、権限の行が 1 件もない（承継を含む）", noPermission),
-            Item(InspectionKinds.InheritMissing, "承継元が存在しない", "承継元なし", "link_off", "権限の承継元が、存在しない・削除済みのサイトを指している", inheritMissing),
+            Item(InspectionKinds.InheritMissing, "承継元が見つからない", "承継元なし", "link_off", "権限の承継元が、ゴミ箱にある、または見つからない（物理的に削除済み・存在しない）サイトを指している", inheritMissing),
             Item(InspectionKinds.InheritCycle, "承継の循環", "循環", "sync_problem", "親子、または権限の承継元をたどると、自分へ戻る", cycles),
-            Item(InspectionKinds.ParentMissing, "親が見つからない", "親なし", "folder_off", "親のサイトが、存在しない・削除済み", parentMissing),
+            Item(InspectionKinds.ParentMissing, "親が見つからない", "親なし", "folder_off", "親のサイトが、ゴミ箱にある、または見つからない（物理的に削除済み・存在しない）", parentMissing),
             Item(InspectionKinds.InvalidPrincipal, "無効な対象への権限", "無効な対象", "person_off", "無効・削除済みの組織・グループ・利用者に、権限が付いている", invalid),
-            Item(InspectionKinds.BrokenLink, "リンク切れ", "リンク切れ", "heart_broken", "リンク先のサイトが存在しない・削除済み。設定を読めないサイトも含む", links),
+            Item(InspectionKinds.BrokenLink, "リンク切れ", "リンク切れ", "heart_broken", "リンク先のサイトが、ゴミ箱にある、または見つからない（物理的に削除済み・存在しない）。設定を読めないサイトも含む", links),
         };
 
         return new InspectionReport(
@@ -258,6 +254,30 @@ public static class SiteInspector
         }
 
         return (InspectionReasons.NoTarget, "権限の対象（組織・グループ・利用者）が指定されていない");
+    }
+
+    /// <summary>リンク切れの内容。ゴミ箱にあるリンク先は、削除前のタイトル・削除した時刻と利用者も添える。</summary>
+    private static string BrokenLinkText(BrokenLink b, string reason)
+    {
+        var id = b.TargetSiteId.ToString(CultureInfo.InvariantCulture);
+        if (reason != InspectionReasons.Deleted)
+        {
+            return $"列「{b.ColumnName}」のリンク先（サイト ID {id}）が見つからない（物理的に削除済み、または存在しない）";
+        }
+
+        var facts = new List<string>();
+        if (!string.IsNullOrEmpty(b.TargetTitle))
+        {
+            facts.Add($"タイトル「{b.TargetTitle}」");
+        }
+
+        if (GoneSites.DeletedPhrase(b.DeletedAt, b.DeletedBy) is { } phrase)
+        {
+            facts.Add(phrase);
+        }
+
+        facts.Add("ゴミ箱から戻せる");
+        return $"列「{b.ColumnName}」のリンク先（サイト ID {id}）がゴミ箱にある。{string.Join("、", facts)}";
     }
 
     private static InspectionItem Item(

@@ -1,5 +1,6 @@
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Export;
 
@@ -14,13 +15,19 @@ public static class SiteExportBuilder
     {
         ArgumentNullException.ThrowIfNull(reader);
         var context = new LayerContext(reader);
+        var sites = await context.SitesAsync(cancellationToken).ConfigureAwait(false);
+        var inheritances = await context.InheritancesAsync(cancellationToken).ConfigureAwait(false);
+        var users = await context.UsersAsync(cancellationToken).ConfigureAwait(false);
+        // 親・承継元が見つからないとき、ゴミ箱にあるか（タイトルも取る）を区別する
+        var gone = await GoneSites.LoadAsync(reader, GoneSites.LostIds(sites, inheritances), cancellationToken, users).ConfigureAwait(false);
         return Build(
-            await context.SitesAsync(cancellationToken).ConfigureAwait(false),
-            await context.InheritancesAsync(cancellationToken).ConfigureAwait(false),
+            sites,
+            inheritances,
             await context.PermissionsAsync(cancellationToken).ConfigureAwait(false),
             await context.DeptsAsync(cancellationToken).ConfigureAwait(false),
             await context.GroupsAsync(cancellationToken).ConfigureAwait(false),
-            await context.UsersAsync(cancellationToken).ConfigureAwait(false));
+            users,
+            gone);
     }
 
     /// <summary>サイトを、ツリーの順（親の次に子、同じ親の中は ID 順）に並べて返す。親をたどると輪になるサイトは、末尾に ID 順で付ける。</summary>
@@ -30,9 +37,11 @@ public static class SiteExportBuilder
         IReadOnlyList<PermissionRow> rows,
         IReadOnlyList<DeptInfo> depts,
         IReadOnlyList<GroupInfo> groups,
-        IReadOnlyList<UserInfo> users)
+        IReadOnlyList<UserInfo> users,
+        GoneSites? gone = null)
     {
         ArgumentNullException.ThrowIfNull(sites);
+        gone ??= GoneSites.None;
         ArgumentNullException.ThrowIfNull(inheritances);
         ArgumentNullException.ThrowIfNull(rows);
         var names = new PrincipalNames(depts, groups, users);
@@ -57,35 +66,35 @@ public static class SiteExportBuilder
             var holderSite = byId.GetValueOrDefault(holder);
             var parent = byId.GetValueOrDefault(site.ParentId);
             var path = PathOf(site, byId);
-            var state = own ? "own" : holderSite is null ? "missing" : "inherited";
+            var state = own ? "own" : holderSite is null ? (gone.InTrash(holder) ? "trash" : "missing") : "inherited";
             result.Add(new ExportSite(
                 site.SiteId,
                 site.ParentId,
-                parent?.Title,
+                parent?.Title ?? gone.TitleOf(site.ParentId),
                 site.Title,
                 site.ReferenceType,
                 path,
                 path.Count - 1,
                 state,
                 holder,
-                holderSite?.Title,
-                RelationOf(site, own, holderSite, parent, parent is null ? null : Holder(parent.SiteId), holder),
+                holderSite?.Title ?? (own ? null : gone.TitleOf(holder)),
+                RelationOf(site, own, holderSite, parent, parent is null ? null : Holder(parent.SiteId), holder, gone),
                 permissionsByHolder.GetValueOrDefault(holder) ?? []));
         }
 
         return new SiteExport(result);
     }
 
-    private static string RelationOf(SiteNode site, bool own, SiteNode? holderSite, SiteNode? parent, long? parentHolder, long holder)
+    private static string RelationOf(SiteNode site, bool own, SiteNode? holderSite, SiteNode? parent, long? parentHolder, long holder, GoneSites gone)
     {
         if (!own && holderSite is null)
         {
-            return "unknown";
+            return gone.InTrash(holder) ? "holderTrash" : "unknown";
         }
 
         if (parent is null)
         {
-            return site.ParentId == 0 ? "top" : "parentMissing";
+            return site.ParentId == 0 ? "top" : gone.InTrash(site.ParentId) ? "parentTrash" : "parentMissing";
         }
 
         if (own)

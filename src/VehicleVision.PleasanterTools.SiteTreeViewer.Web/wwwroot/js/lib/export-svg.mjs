@@ -5,6 +5,7 @@
 import { hullPathForRects } from './hull.mjs';
 import { fitText } from './text-fit.mjs';
 import { ICON_PATHS } from './export-icons.mjs';
+import { orphanSuffix } from './gone.mjs';
 
 /** 書き出しの色に使うトークン（画面の colors-explicit.css の名前）。 */
 export const PALETTE_KEYS = [
@@ -181,7 +182,7 @@ function cardSvg(n, m, { c, groupColor, typeInfo, dim }) {
   const info = node.virtual ? typeInfo('Root') : typeInfo(node.type);
   const sub = m?.subLabels?.length
     ? m.subLabels.join(' / ')
-    : node.virtual ? `${node.children.length} 件の最上位サイト` : `${info.label}${node.orphan ? '・親が見つからない' : ''}`;
+    : node.virtual ? `${node.children.length} 件の最上位サイト` : `${info.label}${orphanSuffix(node)}`;
   const color = m?.group != null ? groupColor(m.group) : null;
   const fill = node.virtual ? c.primarySubtle : color ? mixHex(color, c.surface, 0.12) : c.surface;
   const stroke = color ?? c.borderStrong;

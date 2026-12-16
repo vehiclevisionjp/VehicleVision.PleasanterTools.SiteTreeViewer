@@ -13,8 +13,9 @@ export const MAX_TEXT = 2_000;
 /** 読み込める版（版 1 には tenantId が無い）。 */
 export const SUPPORTED_VERSIONS = [1, 2];
 
-const STATES = ['own', 'inherited', 'missing'];
-const RELATIONS = ['top', 'parentMissing', 'cut', 'kept', 'elsewhere', 'unknown'];
+// trash / parentTrash / holderTrash は、親・承継元がゴミ箱にある（missing / parentMissing / unknown は、見つからない）
+const STATES = ['own', 'inherited', 'trash', 'missing'];
+const RELATIONS = ['top', 'parentTrash', 'parentMissing', 'cut', 'kept', 'elsewhere', 'holderTrash', 'unknown'];
 const PRINCIPALS = ['all', 'dept', 'group', 'user'];
 const STATUSES = ['active', 'disabled', 'unknown'];
 /** 権限種別のビット（Core の PermissionBits と同じ）。 */

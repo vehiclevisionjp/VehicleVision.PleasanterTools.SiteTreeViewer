@@ -78,11 +78,11 @@ function inheritanceChange(b, a) {
   let type = CHANGE.inheritOther;
   if (x.state === 'inherited' && y.state === 'own') {
     type = CHANGE.inheritCut;
-  } else if ((x.state === 'own' || x.state === 'missing') && y.state === 'inherited') {
+  } else if ((x.state === 'own' || x.state === 'missing' || x.state === 'trash') && y.state === 'inherited') {
     type = CHANGE.inheritRestored;
   } else if (x.state === 'inherited' && y.state === 'inherited') {
     type = CHANGE.inheritRetargeted;
-  } else if (y.state === 'missing' && x.state !== 'missing') {
+  } else if ((y.state === 'missing' || y.state === 'trash') && x.state !== 'missing' && x.state !== 'trash') {
     type = CHANGE.inheritBroken;
   }
   return { type, from, to };

@@ -4,8 +4,9 @@
 /** 所見の理由ごとの、アイコンと文言（色だけに頼らない）。tone は vv-badge の色。 */
 const REASONS = {
   Empty: { icon: 'lock_open', label: '権限なし', tone: 'warning' },
-  Missing: { icon: 'link_off', label: '存在しない', tone: 'danger' },
-  Deleted: { icon: 'delete', label: '削除済み', tone: 'warning' },
+  // 見つからない（物理的に削除済み、または存在しない）と、ゴミ箱にある（戻せる）を、アイコンと文言で区別する
+  Missing: { icon: 'search_off', label: '見つからない', tone: 'danger' },
+  Deleted: { icon: 'delete', label: 'ゴミ箱にある', tone: 'warning' },
   ParentCycle: { icon: 'sync_problem', label: '親子の輪', tone: 'danger' },
   InheritCycle: { icon: 'sync_problem', label: '承継元の輪', tone: 'danger' },
   Disabled: { icon: 'person_off', label: '無効', tone: 'warning' },

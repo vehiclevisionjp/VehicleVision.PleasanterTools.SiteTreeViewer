@@ -34,11 +34,12 @@ test('画面の描画: サイト・線・注記・多重度・リンク切れ・
   assert.doesNotMatch(body, /data-er-tree="999"/);
   assert.match(body, /受注 &lt;&amp;&gt;/); // エスケープ
   assert.match(body, /is-broken/);
-  assert.match(body, /リンク切れ（存在しない）/);
+  assert.match(body, /リンク切れ（見つからない）/);
   assert.match(body, /Title → ClassB/);
   assert.match(body, />N</);
   assert.match(body, />1</);
-  assert.match(body, /削除済み|存在しないのサイト|存在しない/);
+  assert.match(body, /見つからないサイト/);
+  assert.match(body, /見つからない・ID 999/);
   assert.match(defs, /marker id="erarr0"/);
   assert.match(body, /is-selected/);
 });
@@ -62,7 +63,7 @@ test('書き出し: 単体で開ける SVG（var()・color-mix() を含まない
   });
   assert.match(svg, /^<\?xml/);
   assert.doesNotMatch(svg, /var\(|color-mix|data-er-/);
-  assert.match(svg, /リンク切れ（存在しない）/);
+  assert.match(svg, /リンク切れ（見つからない）/);
   assert.match(svg, /<rect width="\d+" height="\d+" fill="#/);
   assert.ok(width > 400 && height > 100);
   assert.match(svg, /<path transform=/); // アイコンは輪郭
@@ -93,7 +94,8 @@ test('詳細欄: リンク列・ルックアップ・被リンク・リンク切
   const html = erDetailHtml({ model, node: order, typeInfo, esc, layerHtml: '<section data-section="inheritance">X</section>' });
   assert.match(html, /<h2>受注 &lt;&amp;&gt;<\/h2>/);
   assert.match(html, /Title → ClassB（値）/);
-  assert.match(html, /存在しないのサイト（ID 999）|存在しない.*ID 999/);
+  assert.match(html, /見つからない（ID 999）/);
+  assert.match(html, /search_off/);
   assert.match(html, /data-er-tree="5"/);
   assert.match(html, /data-er-scope-site="5"/);
   assert.match(html, /data-section="inheritance"/);

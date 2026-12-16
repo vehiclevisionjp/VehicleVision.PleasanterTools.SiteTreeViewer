@@ -10,13 +10,16 @@ export const CSV_BOM = '﻿';
 export const CSV_NEWLINE = '\r\n';
 export const CSV_DELIMITER = ',';
 
-export const INHERITANCE_LABEL = { own: '独自設定', inherited: '承継', missing: '承継元不明' };
+// 承継元・親が、ゴミ箱にある（trash。ゴミ箱から戻せる）のと、見つからない（missing。物理的に削除済み、または存在しない）のを区別する
+export const INHERITANCE_LABEL = { own: '独自設定', inherited: '承継', trash: '承継元がゴミ箱にある', missing: '承継元が見つからない' };
 export const RELATION_LABEL = {
   top: '最上位',
+  parentTrash: '親がゴミ箱にある',
   parentMissing: '親が見つからない',
   cut: '親の承継を切っている',
   kept: '親の承継を続けている',
   elsewhere: '親とは別のサイトから承継',
+  holderTrash: '承継元がゴミ箱にある',
   unknown: '承継元が見つからない',
 };
 export const PRINCIPAL_LABEL = { all: '全ユーザー', dept: '組織', group: 'グループ', user: 'ユーザー' };

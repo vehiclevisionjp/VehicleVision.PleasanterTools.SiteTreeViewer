@@ -7,9 +7,12 @@ export const ROOT_ID = 0;
 /**
  * サイトの一覧から木を組み立てる。
  * 親が存在しないサイトと、親をたどると輪になるサイトは、サイトトップの直下へ置き、orphan の印を付ける。
+ * 親が存在しないときは、gone（GET /api/tree の gone）から、親がゴミ箱にあるか・見つからないかを parentGone に入れる。輪のときは parentCycle。
  * @param {{siteId:number,parentId:number,title:string,referenceType:string}[]} sites
+ * @param {{siteId:number,state:string,description?:string}[]} [gone]
  */
-export function buildTree(sites) {
+export function buildTree(sites, gone = []) {
+  const goneById = new Map(gone.map((g) => [g.siteId, g]));
   const nodes = new Map();
   const root = { id: ROOT_ID, parentId: null, title: 'サイトトップ', type: 'Root', children: [], depth: 0, virtual: true, orphan: false };
   nodes.set(ROOT_ID, root);
@@ -25,6 +28,13 @@ export function buildTree(sites) {
       parent.children.push(node);
     } else {
       node.orphan = node.parentId !== ROOT_ID;
+      if (node.orphan) {
+        if (parent === node) {
+          node.parentCycle = true; // 自分自身を親にしている
+        } else {
+          node.parentGone = goneById.get(node.parentId) ?? { siteId: node.parentId, state: 'missing' };
+        }
+      }
       root.children.push(node);
     }
   }
@@ -47,6 +57,7 @@ export function buildTree(sites) {
       const parent = nodes.get(node.parentId);
       parent.children = parent.children.filter((c) => c !== node);
       node.orphan = true;
+      node.parentCycle = true;
       root.children.push(node);
       walk(node);
     }

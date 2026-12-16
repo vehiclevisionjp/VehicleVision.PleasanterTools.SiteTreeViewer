@@ -16,9 +16,12 @@ public sealed record ExportPermission(
     string? Pattern);
 
 /// <summary>
-/// 書き出す 1 サイト。<paramref name="InheritanceState"/> は <c>own</c>（独自設定）/ <c>inherited</c>（承継）/ <c>missing</c>（承継元が見つからない）、
-/// <paramref name="ParentRelation"/> は <c>top</c>（最上位）/ <c>parentMissing</c>（親が見つからない）/ <c>cut</c>（親の承継を切っている）/
-/// <c>kept</c>（親の承継を続けている）/ <c>elsewhere</c>（親とは別のサイトから承継）/ <c>unknown</c>（承継元が見つからない）。
+/// 書き出す 1 サイト。<paramref name="InheritanceState"/> は <c>own</c>（独自設定）/ <c>inherited</c>（承継）/
+/// <c>trash</c>（承継元がゴミ箱にある）/ <c>missing</c>（承継元が見つからない。物理的に削除済み、または存在しない）、
+/// <paramref name="ParentRelation"/> は <c>top</c>（最上位）/ <c>parentTrash</c>（親がゴミ箱にある）/ <c>parentMissing</c>（親が見つからない）/
+/// <c>cut</c>（親の承継を切っている）/ <c>kept</c>（親の承継を続けている）/ <c>elsewhere</c>（親とは別のサイトから承継）/
+/// <c>holderTrash</c>（承継元がゴミ箱にある）/ <c>unknown</c>（承継元が見つからない）。
+/// ゴミ箱にある親・承継元は、<paramref name="ParentTitle"/>・<paramref name="InheritFromTitle"/> に、削除前のタイトルを入れる。
 /// <paramref name="Permissions"/> は実効の権限の行（承継するサイトは承継元の行）。
 /// </summary>
 public sealed record ExportSite(
