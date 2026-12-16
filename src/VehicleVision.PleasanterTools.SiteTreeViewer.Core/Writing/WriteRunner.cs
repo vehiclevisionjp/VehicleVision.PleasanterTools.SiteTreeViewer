@@ -66,7 +66,7 @@ public sealed class WriteRunner(WriteOperationRegistry registry)
         WritePlan plan;
         try
         {
-            plan = await op.PlanAsync(new WritePlanContext(context.Reader, context.TenantId), request, cancellationToken).ConfigureAwait(false);
+            plan = await op.PlanAsync(new WritePlanContext(context.Reader, context.TenantId, context.OperatorLoginId), request, cancellationToken).ConfigureAwait(false);
         }
         catch (ArgumentException ex)
         {

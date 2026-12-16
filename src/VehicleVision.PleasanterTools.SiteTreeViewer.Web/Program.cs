@@ -12,6 +12,7 @@ using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Tenants;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Writing;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing.Operations;
 
 // 既定は localhost にだけ待ち受ける。変えるとき（--urls か ASPNETCORE_URLS）は、認証が要る（Issue #3。起動の検査で、満たさなければ止まる）
 const string DefaultUrl = "http://127.0.0.1:5280";
@@ -127,6 +128,7 @@ builder.Services.AddSiteTreeViewerAuth(builder.Configuration, builder.Environmen
 builder.Services.AddSiteTreeViewerLayers();
 builder.Services.AddSiteTreeViewerWrite(writeOptions, auth);
 builder.Services.AddWriteOperation<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing.Operations.SitePermissionsOperation>();
+builder.Services.AddWriteOperation<MoveSiteOperation>();
 
 var app = builder.Build();
 
