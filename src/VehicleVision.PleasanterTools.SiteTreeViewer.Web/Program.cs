@@ -274,6 +274,20 @@ app.UseExceptionHandler(handler => handler.Run(async context =>
     await context.Response.WriteAsJsonAsync(new { error = "Failed to read the Pleasanter database. Check the connection settings and the server log." }).ConfigureAwait(false);
 }));
 
+// 起動時に Pleasanter の DB へ接続できるかを確かめる。DB が後から起動することもあるため、失敗しても止めず、案内だけを出す（接続文字列・パスワードは出さない）
+using (var probeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
+{
+    var probeFailure = await app.Services.GetRequiredService<PleasanterReader>().CheckConnectionAsync(probeTimeout.Token).ConfigureAwait(false);
+    if (probeFailure is not null)
+    {
+        app.Logger.LogWarning(
+            "Cannot connect to the Pleasanter database ({Provider}). Check {Setting}, the network and the credentials. Reason: {Reason}",
+            options.Provider,
+            SiteTreeViewerDatabase.Instance.ConnectionStringSetting,
+            probeFailure);
+    }
+}
+
 await app.RunAsync().ConfigureAwait(false);
 return 0;
 

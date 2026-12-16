@@ -60,4 +60,55 @@ public sealed class PleasanterOptionsTests
         });
         Assert.Equal(DatabaseProvider.PostgreSql, options.Provider);
     }
+
+    [Theory]
+    [InlineData("postgresql", "Host=db.example;Database=pleasanter;Username=reader;Password=x;SSL Mode=VerifyFull", DatabaseProvider.PostgreSql, "")]
+    [InlineData("sqlserver", "Server=db.example;Database=Pleasanter;User Id=reader;Password=x", DatabaseProvider.SqlServer, "dbo")]
+    [InlineData("MySql", "Server=db.example;Database=pleasanter_db;User=reader;Password=x;SslMode=VerifyFull", DatabaseProvider.MySql, "pleasanter_db")]
+    public void プロバイダ名で_3つのDBを選べ_スキーマの既定は方言ごと(string name, string connection, DatabaseProvider expected, string schema)
+    {
+        var options = Load(new() { ["SITETREEVIEWER_DB_PROVIDER"] = name, ["SITETREEVIEWER_DB_CONNECTIONSTRING"] = connection });
+        Assert.Equal(expected, options.Provider);
+        Assert.Equal(schema.Length == 0 ? PleasanterOptions.DefaultSchema : schema, options.Schema);
+    }
+
+    [Fact]
+    public void スキーマの設定は_既定より優先し_MySQLでDB名が無ければ分かりやすく止める()
+    {
+        var withSchema = Load(new()
+        {
+            ["SITETREEVIEWER_DB_PROVIDER"] = "mysql",
+            ["SITETREEVIEWER_DB_CONNECTIONSTRING"] = "Server=db.example;User=reader;Password=secret-x;SslMode=VerifyFull",
+            ["SITETREEVIEWER_PLEASANTER_SCHEMA"] = "other",
+        });
+        Assert.Equal("other", withSchema.Schema);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => Load(new()
+        {
+            ["SITETREEVIEWER_DB_PROVIDER"] = "mysql",
+            ["SITETREEVIEWER_DB_CONNECTIONSTRING"] = "Server=db.example;User=reader;Password=secret-x;SslMode=VerifyFull",
+        }));
+        Assert.DoesNotContain("secret-x", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 他の方言にも_暗号化の検査とALLOW_INSECUREの意味が同じに効く()
+    {
+        Assert.Throws<InvalidOperationException>(() => Load(new() { ["SITETREEVIEWER_DB_PROVIDER"] = "sqlserver", ["SITETREEVIEWER_DB_CONNECTIONSTRING"] = "Server=db;Database=p;User Id=u;Password=x;TrustServerCertificate=True" }));
+        Assert.Throws<InvalidOperationException>(() => Load(new() { ["SITETREEVIEWER_DB_PROVIDER"] = "mysql", ["SITETREEVIEWER_DB_CONNECTIONSTRING"] = "Server=db;Database=p;User=u;Password=x;SslMode=None" }));
+        var relaxed = Load(new()
+        {
+            ["SITETREEVIEWER_DB_PROVIDER"] = "sqlserver",
+            ["SITETREEVIEWER_DB_CONNECTIONSTRING"] = "Server=localhost;Database=p;User Id=u;Password=x;TrustServerCertificate=True",
+            ["SITETREEVIEWER_DB_ALLOW_INSECURE"] = "true",
+        });
+        Assert.Equal(DatabaseProvider.SqlServer, relaxed.Provider);
+    }
+
+    [Fact]
+    public void 対応しないプロバイダ名は_対応する名前を示して止める()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Load(new() { ["SITETREEVIEWER_DB_PROVIDER"] = "oracle", ["SITETREEVIEWER_DB_CONNECTIONSTRING"] = "x" }));
+        Assert.Contains("SITETREEVIEWER_DB_PROVIDER", ex.Message, StringComparison.Ordinal);
+    }
 }

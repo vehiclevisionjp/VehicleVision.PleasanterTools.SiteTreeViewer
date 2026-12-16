@@ -61,30 +61,75 @@ public sealed class PleasanterReader : IPleasanterReader, IPleasanterAdminLookup
     public Task<IReadOnlyList<SiteSettingsRaw>> GetLinkCandidatesAsync(CancellationToken cancellationToken) =>
         QueryAsync<SiteSettingsRaw>(_sql.LinkCandidates, null, cancellationToken);
 
+    /// <summary>削除済みサイトの検索は、パラメータ数の上限（SQL Server は 2,100）を超えないよう、分けて引く。</summary>
+    private const int DeletedSiteBatchSize = 1000;
+
     public async Task<IReadOnlySet<long>> GetDeletedSiteIdsAsync(
         IReadOnlyCollection<long> siteIds,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(siteIds);
-        if (siteIds.Count == 0)
+        var result = new HashSet<long>();
+        foreach (var batch in siteIds.Distinct().Chunk(DeletedSiteBatchSize))
         {
-            return new HashSet<long>();
+            var rows = await QueryAsync<long>(_sql.DeletedSites, new { ids = batch }, cancellationToken).ConfigureAwait(false);
+            result.UnionWith(rows);
         }
 
-        var rows = await QueryAsync<long>(_sql.DeletedSites, new { ids = siteIds.ToArray() }, cancellationToken).ConfigureAwait(false);
-        return rows.ToHashSet();
+        return result;
+    }
+
+    /// <summary>接続できるかを確かめる（起動時の案内用）。成功すれば <c>null</c>、失敗すれば接続文字列を含まない説明を返す。</summary>
+    public async Task<string?> CheckConnectionAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await QueryAsync<int>(_sql.Probe, null, cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        catch (OperationCanceledException)
+        {
+            return "Timed out";
+        }
+        catch (DbException ex)
+        {
+            // ドライバの文言にパスワード・接続文字列は含まれないが、型名と文言だけに絞る
+            return $"{ex.GetType().Name}: {ex.Message}";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or TimeoutException or System.Net.Sockets.SocketException)
+        {
+            return ex.GetType().Name;
+        }
     }
 
     private async Task<IReadOnlyList<T>> QueryAsync<T>(string sql, object? parameters, CancellationToken cancellationToken)
     {
+        ReadOnlyGuard.EnsureSelectOnly(sql);
         await using DbConnection connection = _factory.Create();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var begin = ReadOnlyGuard.BeginReadOnly(_options.Provider);
+        if (_options.Provider is DatabaseProvider.MySql)
+        {
+            // MySQL は、トランザクションの中で READ ONLY を設定できない。READ ONLY の開始そのものを発行する
+            await connection.ExecuteAsync(new CommandDefinition(begin!, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            try
+            {
+                var found = await connection.QueryAsync<T>(new CommandDefinition(sql, parameters, cancellationToken: cancellationToken)).ConfigureAwait(false);
+                return found.AsList();
+            }
+            finally
+            {
+                await connection.ExecuteAsync(new CommandDefinition("ROLLBACK", cancellationToken: CancellationToken.None)).ConfigureAwait(false);
+            }
+        }
+
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        // 万一、SELECT 以外が混ざっても書き込めないよう、DB 側でも読み取り専用にする
-        await connection.ExecuteAsync(new CommandDefinition(
-            "SET TRANSACTION READ ONLY",
-            transaction: transaction,
-            cancellationToken: cancellationToken)).ConfigureAwait(false);
+        if (begin is not null)
+        {
+            // 万一、SELECT 以外が混ざっても書き込めないよう、DB 側でも読み取り専用にする（SQL Server には、この仕組みがない）
+            await connection.ExecuteAsync(new CommandDefinition(begin, transaction: transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        }
+
         var rows = await connection.QueryAsync<T>(new CommandDefinition(
             sql,
             parameters,
