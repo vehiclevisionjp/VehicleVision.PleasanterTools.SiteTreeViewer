@@ -1,0 +1,11 @@
+/* サイトの権限の編集（Issue #36）。色だけに頼らず、アイコンと文言を併記する */
+.stv-perm-scroll { overflow-x: auto; margin: 0 0 var(--space-3); }
+.stv-perm-table { border-collapse: collapse; font-size: var(--fs-sm); min-width: 100%; }
+.stv-perm-table th, .stv-perm-table td { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; }
+.stv-perm-table th[scope="row"] { font-weight: 400; min-width: 12rem; }
+.stv-perm-table .stv-perm-bit { text-align: center; font-size: var(--fs-xs); white-space: nowrap; }
+.stv-perm-table th[scope="row"] .material-symbols-rounded { font-size: 18px; vertical-align: middle; }
+.stv-perm-add { margin: 0 0 var(--space-3); }
+.stv-perm-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.stv-perm-plan { margin: 0 0 var(--space-3); }
+.stv-sections > [data-section="perm-edit"] { grid-column: 1 / -1; }
