@@ -65,3 +65,10 @@ registerLayer({
     { icon: 'help', text: '判定できない（承継元が見つからない）' },
   ],
 });
+registerLayer({
+  id: 'inspection',
+  legend: [
+    { icon: 'warning', text: '警告 ＝ 点検で問題が見つかったサイト（カードの右上。サブ行に項目名）。詳細欄に内容' },
+    { icon: 'fact_check', text: '一覧は「点検」ビュー' },
+  ],
+});
