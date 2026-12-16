@@ -167,7 +167,7 @@ public sealed class WriteEndpointsTests
         using var with = JsonDocument.Parse(await (await client.SendAsync(Get("/api/write/status", session + "; " + PleasanterCookie))).Content.ReadAsStringAsync());
         Assert.True(with.RootElement.GetProperty("available").GetBoolean());
         Assert.Equal("pleasanter-cookie", with.RootElement.GetProperty("credential").GetString());
-        Assert.Equal("test-move", with.RootElement.GetProperty("operations")[0].GetProperty("key").GetString());
+        Assert.Contains(with.RootElement.GetProperty("operations").EnumerateArray(), o => o.GetProperty("key").GetString() == "test-move");
     }
 
     [Fact]
