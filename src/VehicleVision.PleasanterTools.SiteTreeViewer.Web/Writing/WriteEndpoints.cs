@@ -70,7 +70,8 @@ internal static class WriteEndpoints
                 return Unavailable(resolved);
             }
 
-            var outcome = await runner.PreviewAsync(operation, body.Request, new WritePlanContext(reader, TenantOf(http)), ct).ConfigureAwait(false);
+            var outcome = await runner.PreviewAsync(
+                operation, body.Request, new WritePlanContext(reader, TenantOf(http), OperatorLoginOf(http, resolved.Credential!)), ct).ConfigureAwait(false);
             return outcome.Status switch
             {
                 WriteRunStatus.Ok => Results.Ok(new
@@ -109,7 +110,7 @@ internal static class WriteEndpoints
             var tenant = TenantOf(http);
             var credential = resolved.Credential!;
             var outcome = await runner.ExecuteAsync(
-                operation, body.Request, body.Digest, new WriteExecuteContext(reader, client, credential, tenant), ct).ConfigureAwait(false);
+                operation, body.Request, body.Digest, new WriteExecuteContext(reader, client, credential, tenant, OperatorLoginOf(http, credential)), ct).ConfigureAwait(false);
             switch (outcome.Status)
             {
                 case WriteRunStatus.Ok:
@@ -143,6 +144,10 @@ internal static class WriteEndpoints
 
         return api;
     }
+
+    /// <summary>書き込みを行う Pleasanter 利用者のログイン ID。方式 1（本人のクッキー）はログインした本人、それ以外は操作用の利用者。</summary>
+    private static string? OperatorLoginOf(HttpContext http, WriteCredential credential) =>
+        credential.Kind == WriteCredentialKinds.PleasanterCookie ? AuthItems.Get(http)?.LoginId : credential.OperatorLoginId;
 
     private static int? TenantOf(HttpContext http) => TenantScope.TenantIdOf(http);
 
