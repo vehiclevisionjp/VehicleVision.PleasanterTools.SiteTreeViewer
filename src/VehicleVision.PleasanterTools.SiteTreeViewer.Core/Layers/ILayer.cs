@@ -53,13 +53,14 @@ public static class LayerServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>標準の 3 レイヤー（承継状態・権限の中身・利用者のアクセス）と、レイヤーの一覧を登録する。</summary>
+    /// <summary>標準の 4 レイヤー（承継状態・権限の中身・利用者のアクセス・点検）と、レイヤーの一覧を登録する。</summary>
     public static IServiceCollection AddSiteTreeViewerLayers(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddLayer<InheritanceLayer>();
         services.AddLayer<PermissionsLayer>();
         services.AddLayer<AccessLayer>();
+        services.AddLayer<InspectionLayer>();
         services.TryAddSingleton<LayerRegistry>();
         return services;
     }

@@ -5,6 +5,7 @@ import { hullPathForRects } from './lib/hull.mjs';
 import { fitText } from './lib/text-fit.mjs';
 import { getLayerUi, mergeMarks } from './lib/layers.mjs';
 import { initExport } from './export-ui.js';
+import { renderInspection } from './lib/inspection.mjs';
 
 const NODE = { nodeW: 210, nodeH: 60, gapX: 28, gapY: 56 };
 const GROUP_COLORS = ['--color-chart-1', '--color-chart-2', '--color-chart-3', '--color-chart-4', '--color-chart-5', '--color-chart-6'];
@@ -33,7 +34,7 @@ const state = {
   groupColor: new Map(),
   marks: new Map(),
   focusSection: null,
-  linksReport: null,
+  inspection: null,
 };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -638,36 +639,26 @@ function bindEvents() {
 // ---- 点検ビュー ----------------------------------------------------------
 async function loadInspection() {
   const box = $('inspection');
-  if (state.linksReport) {
-    return;
-  }
   box.innerHTML = '<p role="status">読み込み中</p>';
   try {
-    state.linksReport = await getJson('api/links');
+    state.inspection = await getJson('api/inspection');
   } catch (error) {
     box.innerHTML = `<div class="vv-alert vv-alert-danger" role="alert">点検の読み込みに失敗しました: ${esc(error.message)}</div>`;
     return;
   }
-  const r = state.linksReport;
-  const reason = { Deleted: '削除済み', Missing: '存在しない' };
-  const summary = `<p>リンク ${r.relations.length} 本（${r.entities.length} 個のテーブルサイト）。リンク切れ ${r.broken.length} 件。設定を読めないサイト ${r.unreadable.length} 件。</p>`;
-  const broken = r.broken.length === 0
-    ? '<div class="vv-empty">リンク切れはありません。</div>'
-    : `<div class="vv-table-wrap"><table class="vv-table"><caption>リンク切れ</caption><thead><tr><th scope="col">サイト</th><th scope="col">リンク列</th><th scope="col">リンク先のサイト ID</th><th scope="col">状態</th></tr></thead><tbody>${r.broken
-      .map((b) => `<tr><td><button type="button" class="stv-link" data-open="${b.sourceSiteId}">${esc(b.sourceTitle || `ID ${b.sourceSiteId}`)}</button>（ID ${b.sourceSiteId}）</td><td>${esc(b.columnName)}</td><td>${b.targetSiteId}</td><td><span class="vv-badge vv-badge-${b.reason === 'Deleted' ? 'warning' : 'danger'}"><span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px;vertical-align:middle">${b.reason === 'Deleted' ? 'delete' : 'link_off'}</span> ${reason[b.reason]}</span></td></tr>`)
-      .join('')}</tbody></table></div>`;
-  const unreadable = r.unreadable.length === 0
-    ? ''
-    : `<h2>設定を読めないサイト</h2><div class="vv-table-wrap"><table class="vv-table"><thead><tr><th scope="col">サイト</th><th scope="col">理由</th></tr></thead><tbody>${r.unreadable
-      .map((u) => `<tr><td><button type="button" class="stv-link" data-open="${u.siteId}">${esc(u.title)}</button>（ID ${u.siteId}）</td><td>${esc(u.reason)}</td></tr>`)
-      .join('')}</tbody></table></div>`;
-  box.innerHTML = `${summary}<h2>リンク切れ</h2>${broken}${unreadable}`;
-  box.onclick = (e) => {
+  box.innerHTML = renderInspection(state.inspection, esc);
+  box.onclick = async (e) => {
     const b = e.target.closest('[data-open]');
-    if (b) {
-      location.hash = '#tree';
-      requestAnimationFrame(() => goto(Number(b.dataset.open)));
+    if (!b) {
+      return;
     }
+    // ツリーへ移り、点検の印（レイヤー）を重ねて、該当のノードへ飛ぶ
+    location.hash = '#tree';
+    route();
+    if (!state.active.some((l) => l.id === 'inspection')) {
+      await toggleLayer('inspection');
+    }
+    goto(Number(b.dataset.open));
   };
 }
 
