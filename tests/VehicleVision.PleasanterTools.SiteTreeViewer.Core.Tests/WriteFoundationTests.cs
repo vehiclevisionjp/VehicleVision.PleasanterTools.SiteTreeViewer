@@ -163,6 +163,15 @@ public sealed class WriteFoundationTests
     }
 
     [Fact]
+    public void 要求が受け付けられない_400の文言は_原因のTokenと_対処のAPIキー_TokenCheckの設定を示す()
+    {
+        var text = WriteMessages.ForFailure(WriteFailure.InvalidRequest, 400, null);
+        Assert.Contains("TokenCheck", text, StringComparison.Ordinal);
+        Assert.Contains("Token", text, StringComparison.Ordinal);
+        Assert.Contains("API キー", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void 本文のStatusCodeだけでも_分類する()
     {
         var credential = WriteCredential.ForOperator(new OperatorApiKey(Secret), "op");

@@ -74,29 +74,35 @@ public sealed class MoveSiteOperation : IWriteOperation
         return new WritePlan(OperationKey, summary, [siteId], changes, notices, blockers, requestJson);
     }
 
-    public Task<WriteResult> ExecuteAsync(WriteExecuteContext context, WritePlan plan, CancellationToken cancellationToken)
+    public async Task<WriteResult> ExecuteAsync(WriteExecuteContext context, WritePlan plan, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(plan);
         using var doc = JsonDocument.Parse(plan.RequestJson);
         var (siteId, parentId) = ParseRequest(doc.RootElement);
-        return ExecuteCoreAsync(context.Client, context.Credential, siteId, parentId, cancellationToken);
-    }
+        var result = await context.Client.MoveSiteAsync(context.Credential, siteId, parentId, cancellationToken).ConfigureAwait(false);
+        if (result.Succeeded)
+        {
+            return result;
+        }
 
-    private static async Task<WriteResult> ExecuteCoreAsync(
-        IPleasanterWriteClient client, WriteCredential credential, long siteId, long parentId, CancellationToken cancellationToken)
-    {
-        var result = await client.MoveSiteAsync(credential, siteId, parentId, cancellationToken).ConfigureAwait(false);
-        return result.Succeeded ? result : result with { Message = Reword(result, parentId) };
+        // 失敗の文言に、サイトトップ直下からの移動の制限（サーバー設定）を加えるため、移動元がトップかを調べる（実行の直前に、計画を作り直した直後なので、現在の状態）
+        var fromTop = result.Failure == WriteFailure.Forbidden
+            && (await context.Reader.GetSitesAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(s => s.SiteId == siteId)?.ParentId == 0;
+        return result with { Message = Reword(result, parentId, fromTop) };
     }
 
     /// <summary>移動に合わせて、利用者向けの文言を補う（土台の文言では足りない 403・500）。</summary>
-    internal static string Reword(WriteResult result, long parentId) => result.Failure switch
+    /// <param name="result">Pleasanter の結果。</param>
+    /// <param name="parentId">移動先（トップは 0）。</param>
+    /// <param name="fromTop">移動するサイトが、サイトトップの直下か。</param>
+    internal static string Reword(WriteResult result, long parentId, bool fromTop = false) => result.Failure switch
     {
         WriteFailure.Forbidden =>
             "Pleasanter の権限が足りないため、移動を拒否された。移動には、移動元の親（トップの直下なら不要）・移動するサイト・移動先（トップなら不要）の、"
             + "3 か所すべてで、操作する利用者にサイトの管理の権限が要る。"
-            + (parentId == 0 ? "トップへの移動は、Pleasanter の利用者設定・サーバー設定で制限されていることもある。" : string.Empty),
+            + (parentId == 0 ? "トップへの移動は、Pleasanter の利用者設定・サーバー設定（DisableTopSiteCreation）で制限されていることもある。" : string.Empty)
+            + (fromTop ? "サイトトップの直下のサイトの移動は、Pleasanter のサーバー設定（DisableMovingFromTopSite）が有効だと、特権ユーザー以外は拒否される。" : string.Empty),
         WriteFailure.Rejected =>
             "Pleasanter が移動を拒否した。移動先が移動するサイトの子孫である、移動先がフォルダ以外である、などが考えられる。画面を読み込み直して、やり直すこと。",
         _ => result.Message,

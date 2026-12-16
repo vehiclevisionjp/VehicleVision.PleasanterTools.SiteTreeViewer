@@ -15,7 +15,7 @@ public enum WriteFailure
     /// <summary>対象が見つからない（404）。</summary>
     NotFound,
 
-    /// <summary>要求が不正（400）。<c>TokenCheck</c> が有効な環境でのクッキー認証でも起きる。</summary>
+    /// <summary>要求が不正（400）。<c>TokenCheck</c> が有効な環境で、<c>Pleasanter_SessionGuid</c> のクッキーを付けたクッキー認証でも起きる（本アプリは付けない）。</summary>
     InvalidRequest,
 
     /// <summary>Pleasanter が操作を拒否した、または内部エラー（500）。</summary>
@@ -63,7 +63,7 @@ public static class WriteMessages
         WriteFailure.Unauthorized => "Pleasanter に認証されなかった。操作用の利用者・API キー・API キーの使用元 IP の制限、またはログインの状態を確認すること。",
         WriteFailure.Forbidden => "Pleasanter の権限が足りないため、拒否された。操作する利用者に、対象のサイトの管理（権限の管理を含む場合は権限の管理）の権限が要る。",
         WriteFailure.NotFound => "対象のサイトまたは移動先が見つからない。削除された可能性がある。",
-        WriteFailure.InvalidRequest => "Pleasanter が要求を受け付けなかった。Pleasanter の TokenCheck が有効な場合、クッキーでの書き込みはできない（操作用の利用者の API キーを使う）。",
+        WriteFailure.InvalidRequest => "Pleasanter が要求を受け付けなかった。要求の内容が不正か、Pleasanter の Token の検査（Security.json の TokenCheck）に合わなかったことが考えられる。操作用の利用者の API キー（方式 2・SAML のログイン）で書くか、TokenCheck の設定を確認すること。",
         WriteFailure.Rejected => IsNoneMessage(serverMessage)
             ? "Pleasanter が操作を拒否した（原因の説明は返されなかった）。権限の指定に管理側の権限が無い、移動先が子孫である、などが考えられる。"
             : "Pleasanter が操作を拒否した。移動先が自分の子孫である、などが考えられる。",

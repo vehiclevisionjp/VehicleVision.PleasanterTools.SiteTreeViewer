@@ -111,6 +111,16 @@ Pleasanter の `Users` のパスワードのハッシュなどの列も、SELECT
 GRANT SELECT ("LoginId", "ApiKey") ON "Implem.Pleasanter"."Users" TO stv_reader;
 ```
 
+SQL Server・MySQL でも、列単位の権限で足りる（実機で確認。次の例は、読み取りで使う `Users` の列に、`ApiKey` を足したもの）。
+
+```sql
+-- SQL Server（Users 全体を拒否し、列だけを許す場合。表の DENY より、列の GRANT が優先される）
+GRANT SELECT ON OBJECT::dbo.Users (UserId, LoginId, Name, DeptId, Disabled, TenantId, TenantManager, ApiKey) TO stv_reader;
+
+-- MySQL
+GRANT SELECT (UserId, LoginId, Name, DeptId, Disabled, TenantId, TenantManager, ApiKey) ON `Implem.Pleasanter`.`Users` TO 'stv_reader'@'%';
+```
+
 - `ApiKey` は、Pleasanter がそのまま API の認証に使う値である。**この列を読めるロールの接続文字列は、API キーと同じ強さで守る**（SQL Server の `db_datareader` は、全列の SELECT を含む）
 - 読み取り専用ロールでキーを読めること自体が、DB へ届く者に、操作用の利用者の権限での書き込みを許す。DB への接続を、アプリのサーバーに限ること
 

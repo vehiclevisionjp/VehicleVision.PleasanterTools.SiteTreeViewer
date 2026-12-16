@@ -186,4 +186,17 @@ public sealed class MoveSiteOperationTests
         Assert.Contains("トップへの移動", result.Message, StringComparison.Ordinal);
         Assert.Equal("You do not have permission to perform this operation.", result.ServerMessage);
     }
+
+    [Theory]
+    [InlineData(5, 1, true)]
+    [InlineData(3, 5, false)]
+    public async Task サイトトップ直下からの移動の拒否は_サーバー設定の制限も示す(long siteId, long parentId, bool mentioned)
+    {
+        var plan = await Plan($$"""{"siteId":{{siteId}},"parentId":{{parentId}}}""");
+        var forbidden = new WriteResult(WriteFailure.Forbidden, 403, "土台の文言", "You do not have permission to perform this operation.");
+        var result = await new MoveSiteOperation().ExecuteAsync(
+            new WriteExecuteContext(new StubReader(Sites, Inheritances), new RecordingClient(forbidden), WriteCredential.ForCookie(".AspNetCore.Cookies=x"), null), plan, CancellationToken.None);
+        Assert.Equal(mentioned, result.Message.Contains("DisableMovingFromTopSite", StringComparison.Ordinal));
+        Assert.Contains("3 か所", result.Message, StringComparison.Ordinal);
+    }
 }
