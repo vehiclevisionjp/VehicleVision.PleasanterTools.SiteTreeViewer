@@ -15,6 +15,8 @@ import { initSnapshot } from './snapshot-ui.js';
 import { initPermissionsEdit } from './permissions-edit-ui.js';
 import { initInherit } from './inherit-ui.js';
 import './lib/inherit-impact-layer.mjs';
+import './lib/permission-diff-layer.mjs';
+import { isOptionalLayer, siteOptions } from './lib/layer-params.mjs';
 import { initMove } from './move-ui.js';
 import { INVALID_LAYER_ID, editButtonHtml, isOwnSection } from './lib/invalid.mjs';
 import { diffLayerResult } from './lib/snapshot-diff.mjs';
@@ -200,7 +202,9 @@ async function toggleLayer(id) {
     refreshLayers();
     await ensureUsers();
     renderLayerOptions();
-    return; // 利用者を選んだ時に読む
+    if (!isOptionalLayer(def)) {
+      return; // 利用者を選んだ時に読む
+    }
   }
   await loadLayer(entry);
 }
@@ -284,6 +288,14 @@ function refreshLayers() {
   er.refresh();
 }
 
+/** レイヤーの引数の選択肢（サイトを選ぶ引数は、ツリーのサイト。それ以外は利用者）。 */
+function paramOptions(p) {
+  if (p.kind === 'site') {
+    return siteOptions([...state.tree.nodes.values()]);
+  }
+  return (state.users ?? []).map((u) => ({ id: u.userId, text: `${u.name}（${u.loginId}）${u.deptName ? ` / ${u.deptName}` : ''}${u.disabled ? ' [無効]' : ''}` }));
+}
+
 function renderLayerOptions() {
   const boxes = document.querySelectorAll('.stv-layer-options');
   const withParams = state.active.filter((l) => state.layerDefs.find((d) => d.id === l.id).parameters.length > 0);
@@ -299,10 +311,8 @@ function renderLayerOptions() {
       const def = state.layerDefs.find((d) => d.id === l.id);
       return def.parameters
         .map((p) => {
-          const options = (state.users ?? [])
-            .map((u) => `<option value="${u.userId}"${String(u.userId) === l.params[p.name] ? ' selected' : ''}>${esc(u.name)}（${esc(u.loginId)}）${u.deptName ? ` / ${esc(u.deptName)}` : ''}${u.disabled ? ' [無効]' : ''}</option>`)
-            .join('');
-          return `<label>${esc(def.name)}: ${esc(p.label)} <select data-param-layer="${esc(l.id)}" data-param="${esc(p.name)}"><option value="">選択してください</option>${options}</select></label>`;
+          const options = paramOptions(p).map((o) => `<option value="${o.id}"${String(o.id) === l.params[p.name] ? ' selected' : ''}>${esc(o.text)}</option>`).join('');
+          return `<label>${esc(def.name)}: ${esc(p.label)} <select data-param-layer="${esc(l.id)}" data-param="${esc(p.name)}"><option value="">${p.required === false ? '選ばない' : '選択してください'}</option>${options}</select></label>`;
         })
         .join('');
     })
@@ -311,7 +321,7 @@ function renderLayerOptions() {
     box.hidden = false;
     box.innerHTML = html;
   }
-  const waiting = withParams.filter((l) => !l.result && !l.loading);
+  const waiting = withParams.filter((l) => !l.result && !l.loading && !isOptionalLayer(state.layerDefs.find((d) => d.id === l.id)));
   if (waiting.length > 0) {
     setStatus('利用者を 1 人選んでください');
   }
@@ -641,6 +651,10 @@ function bindEvents() {
     }
     if (sel.value === '') {
       delete entry.params[sel.dataset.param];
+      if (isOptionalLayer(state.layerDefs.find((d) => d.id === entry.id))) {
+        loadLayer(entry);
+        return;
+      }
       entry.result = null;
       refreshLayers();
       return;
