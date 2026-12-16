@@ -1,0 +1,12 @@
+/* サイトの移動（#34）。色・余白・角丸は DesignReference のトークンだけを使う */
+.stv-move-dialog { width: min(44rem, calc(100vw - var(--space-8))); }
+.stv-move-dialog .vv-dialog-body { display: flex; flex-direction: column; gap: var(--space-3); max-height: 70vh; overflow: auto; }
+.stv-move-dialog .material-symbols-rounded { font-size: 20px; vertical-align: middle; }
+.stv-move-target { margin: 0; }
+.stv-move-field { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--fs-sm); }
+.stv-move-actions { display: flex; gap: var(--space-2); }
+.stv-move-summary { margin: 0; font-weight: 700; }
+.stv-move-changes { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.stv-move-changes th, .stv-move-changes td { padding: var(--space-1) var(--space-2); text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.stv-move-changes thead th { color: var(--color-text-muted); }
+.stv-move-dialog .vv-alert p + p { margin-top: var(--space-2); }
