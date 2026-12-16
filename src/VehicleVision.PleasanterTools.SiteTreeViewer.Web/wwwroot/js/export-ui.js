@@ -5,6 +5,7 @@ import { getLayerUi } from './lib/layers.mjs';
 import { buildTreeSvg, PALETTE_KEYS, esc } from './lib/export-svg.mjs';
 import { resolveScope, scopeLabel } from './lib/export-scope.mjs';
 import { buildCsv, buildJson, stringifyJson, CSV_BOM } from './lib/export-list.mjs';
+import * as inspectionExport from './lib/export-inspection.mjs';
 import { exportFileName, isoLocal, fitPngScale } from './lib/export-file.mjs';
 
 const SCOPE_INFO = [
@@ -86,6 +87,12 @@ function ensureDialog() {
         </div>
         <p class="stv-note"><span class="material-symbols-rounded" aria-hidden="true">info</span> CSV は UTF-8（BOM つき）・カンマ区切り・改行 CRLF。Excel でそのまま開けます。接続文字列・認証情報は含みません。</p>
       </fieldset>
+      <fieldset class="vv-fieldset"><legend><span class="material-symbols-rounded" aria-hidden="true">rule</span> 点検の結果（権限の異常・リンク切れ。範囲のサイトの所見だけ）</legend>
+        <div class="stv-export-row">
+          <button type="button" class="vv-btn vv-btn-primary" data-export="inspection-csv"><span class="material-symbols-rounded" aria-hidden="true">csv</span> CSV</button>
+          <button type="button" class="vv-btn vv-btn-primary" data-export="inspection-json"><span class="material-symbols-rounded" aria-hidden="true">data_object</span> JSON</button>
+        </div>
+      </fieldset>
       <p id="export-message" class="stv-export-message" role="status" aria-live="polite"></p>
     </div>
     <div class="vv-dialog-foot"><button type="button" class="vv-btn vv-btn-secondary" id="export-close"><span class="material-symbols-rounded" aria-hidden="true">close</span> 閉じる</button></div>`;
@@ -164,6 +171,19 @@ async function run(format) {
     const blob = await rasterize(svg, fit);
     download(blob, exportFileName('tree', 'png', now));
     setMessage(`PNG を書き出しました（${resolved.siteIds.length} 件・${fit.width} × ${fit.height}${fit.reduced ? `。大きいため倍率を ${fit.scale}× に下げました` : ''}）`);
+    return;
+  }
+  if (format === 'inspection-csv' || format === 'inspection-json') {
+    const report = await ctx.getJson('api/inspection');
+    const extension = format === 'inspection-csv' ? 'csv' : 'json';
+    if (extension === 'csv') {
+      const body = inspectionExport.CSV_BOM + inspectionExport.buildCsv(report, resolved.siteIds);
+      download(new Blob([body], { type: 'text/csv;charset=utf-8' }), exportFileName('inspection', 'csv', now));
+    } else {
+      const doc = inspectionExport.buildJson(report, resolved.siteIds, { kind: scope, label: scopeLabel(scope, ctx.state.tree, c), rootSiteId: scope === 'subtree' ? c.selected : null }, isoLocal(now));
+      download(new Blob([inspectionExport.stringifyJson(doc)], { type: 'application/json;charset=utf-8' }), exportFileName('inspection', 'json', now));
+    }
+    setMessage(`点検の結果の ${extension.toUpperCase()} を書き出しました（所見 ${inspectionExport.flattenFindings(report, resolved.siteIds).length} 件）`);
     return;
   }
   // 一覧
