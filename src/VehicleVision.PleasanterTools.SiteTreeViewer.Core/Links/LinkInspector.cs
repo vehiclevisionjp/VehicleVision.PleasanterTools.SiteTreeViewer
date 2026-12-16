@@ -51,7 +51,7 @@ public static class LinkInspector
             .ThenBy(b => b.ColumnName, StringComparer.Ordinal)
             .ToList();
 
-        // ER の箱: リンクの出元か先になっている、存在するテーブルサイト
+        // ER に描くサイト: リンクの出元か先になっている、存在するテーブルサイト
         var ids = relations.SelectMany(r => new[] { r.SourceSiteId, r.TargetSiteId }).Where(byId.ContainsKey).ToHashSet();
         var entities = ids
             .Select(id => byId[id])

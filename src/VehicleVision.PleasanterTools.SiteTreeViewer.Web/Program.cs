@@ -112,7 +112,7 @@ if (auth.Enabled)
 
     if (auth.Password.Enabled && await app.Services.GetRequiredService<IAdminUserStore>().CountAsync().ConfigureAwait(false) == 0)
     {
-        // 最初の管理者がまだ居ない。作るまで、アプリ専用のアカウントでは入れない
+        // 最初の管理者がまだ存在しない。作るまで、アプリ専用のアカウントでは入れない
         app.Logger.LogWarning(
             auth.Exposed && auth.Password.SetupToken is null
                 ? "No administrator exists yet, and {Setting} is not set, so the first administrator cannot be created. Set it, restart, and open the login page."
@@ -273,6 +273,20 @@ app.UseExceptionHandler(handler => handler.Run(async context =>
     context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
     await context.Response.WriteAsJsonAsync(new { error = "Failed to read the Pleasanter database. Check the connection settings and the server log." }).ConfigureAwait(false);
 }));
+
+// 起動時に Pleasanter の DB へ接続できるかを確かめる。DB が後から起動することもあるため、失敗しても止めず、案内だけを出す（接続文字列・パスワードは出さない）
+using (var probeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
+{
+    var probeFailure = await app.Services.GetRequiredService<PleasanterReader>().CheckConnectionAsync(probeTimeout.Token).ConfigureAwait(false);
+    if (probeFailure is not null)
+    {
+        app.Logger.LogWarning(
+            "Cannot connect to the Pleasanter database ({Provider}). Check {Setting}, the network and the credentials. Reason: {Reason}",
+            options.Provider,
+            SiteTreeViewerDatabase.Instance.ConnectionStringSetting,
+            probeFailure);
+    }
+}
 
 await app.RunAsync().ConfigureAwait(false);
 return 0;

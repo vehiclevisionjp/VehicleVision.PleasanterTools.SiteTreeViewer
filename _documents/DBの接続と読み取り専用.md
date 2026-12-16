@@ -1,0 +1,105 @@
+# DB の接続と読み取り専用
+
+Pleasanter の DB を読む設定と、読み取り専用の保証の強さを、方言ごとに整理する（Issue #4）。
+対応する DB は PostgreSQL・SQL Server・MySQL。接続の基盤は `Core.Data`（NuGet）の `AppDatabase`・`DbConnectionFactory`・`ConnectionSecurity` で、新しい依存は足していない。
+
+## 設定
+
+| 設定名（環境変数） | 内容 |
+| --- | --- |
+| `SITETREEVIEWER_DB_PROVIDER` | `postgresql`（既定）・`sqlserver`・`mysql`。大文字小文字は区別しない。`sqlite` は対象外 |
+| `SITETREEVIEWER_DB_CONNECTIONSTRING` | 接続文字列。必須。コミットしない。ログにも出さない |
+| `SITETREEVIEWER_DB_ALLOW_INSECURE` | `true` のときだけ、暗号化の検査を緩める（3 方言とも同じ意味。下記） |
+| `SITETREEVIEWER_PLEASANTER_SCHEMA` | Pleasanter のテーブルを持つスキーマ（MySQL では DB 名）。未設定なら方言ごとの既定 |
+
+### 接続文字列の例（値は架空）
+
+```sh
+# PostgreSQL
+export SITETREEVIEWER_DB_PROVIDER=postgresql
+export SITETREEVIEWER_DB_CONNECTIONSTRING='Host=db.example;Database=Implem.Pleasanter;Username=stv_reader;Password=...;SSL Mode=VerifyFull'
+
+# SQL Server
+export SITETREEVIEWER_DB_PROVIDER=sqlserver
+export SITETREEVIEWER_DB_CONNECTIONSTRING='Server=db.example;Database=Implem.Pleasanter;User Id=stv_reader;Password=...'
+
+# MySQL
+export SITETREEVIEWER_DB_PROVIDER=mysql
+export SITETREEVIEWER_DB_CONNECTIONSTRING='Server=db.example;Database=Implem.Pleasanter;User=stv_reader;Password=...;SslMode=VerifyFull'
+```
+
+### 方言ごとの差
+
+| 項目 | PostgreSQL | SQL Server | MySQL |
+| --- | --- | --- | --- |
+| スキーマの既定 | `Implem.Pleasanter` | `dbo` | 接続文字列の `Database`（無ければ、起動時にエラーで止める） |
+| 識別子の引用 | `"x"` | `[x]` | `` `x` `` |
+| 真偽値の列 | boolean | bit | tinyint(1)（MySqlConnector が bool で返す） |
+| `SiteSettings` | text | nvarchar(max) | longtext |
+| 値の列の検索（削除済みサイト） | `= ANY(@ids)`（配列） | `IN @ids`（Dapper が展開） | 同左 |
+| 配列の検索の `LIKE '%[%'` | そのまま | `[` が文字クラスのため、`ESCAPE '!'` で逃がす | そのまま（`ESCAPE '!'` は同じ結果） |
+| 行の順序 | 全 SELECT に `ORDER BY` を付ける（既定の順序は DB ごとに違い、表示の順序を変えるため） | 同左 | 同左 |
+
+方言差は `PleasanterSql`（1 か所）に閉じ込める。識別子は `[名前]` と書き、`SqlDialect.Format` が変換する。
+削除済みサイトの ID の検索は、SQL Server のパラメータ数の上限（2,100）に備えて、1,000 件ずつに分けて引く。
+
+### 暗号化
+
+- PostgreSQL・MySQL は、`SSL Mode` / `SslMode` が無効・平文へ落ちる設定・証明書を確かめない設定なら、起動時に止める
+- SQL Server は、常に `Encrypt=True` で接続する。`Encrypt=False` と `TrustServerCertificate=True` は、起動時に止める
+- `SITETREEVIEWER_DB_ALLOW_INSECURE=true` は、検証環境の自己署名の証明書などのために、この検査を緩める。3 方言で同じ意味であり、緩めるのは証明書の確認であって、SQL Server の暗号化そのものではない
+- 起動時に、接続できるかを一度確かめる。失敗しても止めず、ログに警告を出す（DB が後から起動する場合がある）。警告には、方言・設定名・ドライバの理由だけを出し、接続文字列・パスワードは出さない
+
+## 読み取り専用の保証
+
+保証の強さは、方言で違う。
+
+| 層 | PostgreSQL | SQL Server | MySQL |
+| --- | --- | --- | --- |
+| アプリ: SQL は固定のテンプレートだけ（利用者の入力を連結しない） | あり | あり | あり |
+| アプリ: 実行前に「単一の SELECT」を検査 | あり | あり | あり |
+| DB: 読み取り専用のトランザクション | `SET TRANSACTION READ ONLY`。書き込みは DB が拒否する | **なし** | `START TRANSACTION READ ONLY`。書き込みは DB が拒否する |
+| DB: 読み取り専用のロール（SELECT だけを付与） | 推奨 | **必須に近い。実質的な保証はこれだけ** | 推奨 |
+
+- **SQL Server は、トランザクションでの読み取り専用の宣言がない。** `ApplicationIntent=ReadOnly` は、可用性グループの読み取り可能なレプリカへの経路指定であり、書き込みを禁じる設定ではない。当てにしない
+- したがって SQL Server では、アプリの検査とテンプレートの固定に加えて、**`db_datareader` だけを持つ DB ロールで接続する運用を必須とみなす**。他の 2 方言と同じ強さの DB 側の保証ではない
+- MySQL の `READ ONLY` のトランザクションでも、一時テーブルへの書き込みは許される。実害はないが、完全な禁止ではない
+- どの方言でも、接続する DB 利用者には SELECT だけを与える。次の例を参照する
+
+### 読み取り専用のロールの作り方（例）
+
+PostgreSQL:
+
+```sql
+CREATE ROLE stv_reader LOGIN PASSWORD '...';
+GRANT CONNECT ON DATABASE "Implem.Pleasanter" TO stv_reader;
+GRANT USAGE ON SCHEMA "Implem.Pleasanter" TO stv_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA "Implem.Pleasanter" TO stv_reader;
+```
+
+SQL Server（`master` で実行してから、対象の DB で実行する）:
+
+```sql
+CREATE LOGIN stv_reader WITH PASSWORD = '...';
+USE [Implem.Pleasanter];
+CREATE USER stv_reader FOR LOGIN stv_reader;
+ALTER ROLE db_datareader ADD MEMBER stv_reader;
+```
+
+MySQL:
+
+```sql
+CREATE USER 'stv_reader'@'%' IDENTIFIED BY '...';
+GRANT SELECT ON `Implem.Pleasanter`.* TO 'stv_reader'@'%';
+```
+
+Pleasanter の `Users` のパスワードのハッシュなどの列も、SELECT の権限があれば読める。本ツールは、その列を選ばない（テストで検査）。さらに絞りたい場合は、列単位の権限で必要な列だけを与える。
+
+## 確かめたこと
+
+Pleasanter 1.5.11.0 の CodeDefiner（公式のイメージ）で、3 つの DB（Docker。PostgreSQL 16・SQL Server 2022・MySQL 8.0）にスキーマを作り、同じ検証データ（ツリー・承継・権限・組織・グループ・入れ子・リンク・壊れた設定の JSON・リンク切れ・削除済みサイト・2 テナント）を入れた。
+全 API（`/api/tree`・`layers/*`・`links`・`inspection`・`access/*`・`tenants`・`export/sites`・`users`）の結果は、順序を正規化したうえで 3 つの DB で一致した。
+`SELECT` のみを付与した読み取り専用のロールでも、同じ結果が得られた。書き込みは、PostgreSQL・MySQL は読み取り専用のトランザクションで、SQL Server はロールの権限で拒否された。
+
+- SQL Server の CodeDefiner は、全文検索（Full-Text Search）が無いイメージでは、その設定の段階だけエラーを出す（テーブルの作成には影響しない）。本ツールは全文検索を使わない
+- 実機では、暗号化の検査を `ALLOW_INSECURE` で緩めた（自己署名の証明書のため）

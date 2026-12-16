@@ -489,7 +489,7 @@ public sealed class PasswordAuthTests
         var invite = await PwClient.JsonOf(await admin.PostAsync("/auth/password/users", new { loginId = "second" }));
         var secondId = invite.GetProperty("id").GetString()!;
 
-        // 招待しただけの人（一度もログインしていない）は、有効な管理者に数えない。root を止められる相手は居ない
+        // 招待しただけの人（一度もログインしていない）は、有効な管理者に数えない。root を止められる相手は存在しない
         var other = Client(app);
         await other.PostAsync("/auth/password/invitation/accept", new { token = invite.GetProperty("invitation").GetProperty("token").GetString(), password = "invitee-password-1" });
         await other.LoginAsync("second", "invitee-password-1");

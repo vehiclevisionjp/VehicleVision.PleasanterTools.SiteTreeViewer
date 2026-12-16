@@ -16,7 +16,7 @@ export function isoLocal(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
 
-// ブラウザの canvas の上限の目安（Chrome: 一辺 16384・面積 約 2.7 億画素。Safari はもっと小さい）
+// ブラウザの canvas の上限の目安（Chrome: 一辺 16384・面積 約 2.7 億画素。Safari はさらに小さい）
 export const PNG_MAX_SIDE = 16384;
 export const PNG_MAX_AREA = 150_000_000;
 

@@ -659,7 +659,7 @@ internal sealed class PasswordAuthService(
         return Results.Created($"/auth/password/users/{user.Id}", new { user.Id, user.LoginId, invitation });
     }
 
-    /// <summary>招待を出し直す。前の招待は死ぬ。新しいパスワードを決めさせる入口でもある（忘れた人・Pleasanter のログインで入った人にパスワードを持たせる）。</summary>
+    /// <summary>招待を出し直す。前の招待は失効する。新しいパスワードを決めさせる入口でもある（忘れた人・Pleasanter のログインで入った人にパスワードを持たせる）。</summary>
     public async Task<IResult> ReinviteAsync(HttpContext http, Guid id, CancellationToken ct)
     {
         if (CurrentOf(http) is not { } me)

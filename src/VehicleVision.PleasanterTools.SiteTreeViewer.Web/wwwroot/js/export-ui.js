@@ -115,7 +115,7 @@ function openDialog() {
   }
   $('export-image-title').textContent = er ? 'ER 図（画像。いま表示している範囲）' : 'ツリー（画像）';
   if (er) {
-    setMessage(ctx.er.exportContext() ? '' : '図を描いてから書き出してください（箱が多いときは、範囲を絞るか「それでも描く」を選びます）', true);
+    setMessage(ctx.er.exportContext() ? '' : '図を描いてから書き出してください（サイトが多いときは、範囲を絞るか「それでも描く」を選びます）', true);
     if (!dialog.open) {
       dialog.showModal();
     }
@@ -181,12 +181,12 @@ async function runEr(format, now) {
   const { svg, width, height } = buildErImage(figure, now);
   if (format === 'svg') {
     download(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), exportFileName('er', 'svg', now));
-    setMessage(`ER 図の SVG を書き出しました（箱 ${figure.model.boxCount} 個・${width} × ${height}）`);
+    setMessage(`ER 図の SVG を書き出しました（サイト ${figure.model.boxCount} 個・${width} × ${height}）`);
     return;
   }
   const fit = fitPngScale(width, height, Number($('export-scale').value));
   download(await rasterize(svg, fit), exportFileName('er', 'png', now));
-  setMessage(`ER 図の PNG を書き出しました（箱 ${figure.model.boxCount} 個・${fit.width} × ${fit.height}${fit.reduced ? `。大きいため倍率を ${fit.scale}× に下げました` : ''}）`);
+  setMessage(`ER 図の PNG を書き出しました（サイト ${figure.model.boxCount} 個・${fit.width} × ${fit.height}${fit.reduced ? `。大きいため倍率を ${fit.scale}× に下げました` : ''}）`);
 }
 
 async function run(format) {
@@ -308,7 +308,7 @@ function buildErImage(figure, now) {
     groupColors: s.groupColor,
     palette,
     typeInfo: ctx.typeInfo,
-    caption: `ER 図・${figure.scopeLabel}（箱 ${figure.model.boxCount} 個）　書き出し ${stamp}`,
+    caption: `ER 図・${figure.scopeLabel}（サイト ${figure.model.boxCount} 個）　書き出し ${stamp}`,
     legend: $('export-legend').checked ? legend : [],
     title: 'ER 図',
   });

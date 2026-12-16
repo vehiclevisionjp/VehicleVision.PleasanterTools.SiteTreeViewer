@@ -3,8 +3,9 @@ using VehicleVision.PleasanterTools.Core.Data;
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 
 /// <summary>
-/// Pleasanter のテーブルを読む SQL。方言差（スキーマ修飾・引用）は、ここだけに閉じ込める。
-/// PostgreSQL だけ実装（SQL Server・MySQL は別 Issue）。<b>SELECT しか書かない。</b>
+/// Pleasanter のテーブルを読む SQL。方言差（スキーマ修飾・引用・値の列・LIKE の逃がし）は、ここだけに閉じ込める。
+/// PostgreSQL・SQL Server・MySQL に対応する。<b>SELECT しか書かない。</b>
+/// テンプレートの識別子は <c>[名前]</c> と書き、<see cref="SqlDialect.Format"/> で方言の引用符へ変換する。
 /// </summary>
 internal sealed class PleasanterSql
 {
@@ -18,65 +19,73 @@ internal sealed class PleasanterSql
         _provider = options.Provider;
         _schema = options.Schema;
         _tenantId = options.TenantId;
-        if (_provider is not DatabaseProvider.PostgreSql)
+        if (_provider is DatabaseProvider.Sqlite)
         {
-            throw new NotSupportedException($"The database provider {_provider} is not supported yet. Use PostgreSQL.");
+            throw new NotSupportedException("SQLite is not supported. Use PostgreSQL, SQL Server or MySQL.");
         }
     }
 
+    /// <summary>接続の確認用。3 方言で同じ。</summary>
+    public string Probe => "SELECT 1";
+
     public string Sites => Select(
-        "SELECT \"SiteId\", \"ParentId\", \"Title\", \"ReferenceType\" FROM {Sites} {tenant} ORDER BY \"SiteId\"",
+        "SELECT [SiteId], [ParentId], [Title], [ReferenceType] FROM {Sites} {tenant} ORDER BY [SiteId]",
         tenant: true);
 
     public string Inheritances => Select(
-        "SELECT \"SiteId\", \"InheritPermission\" FROM {Sites} {tenant}",
+        "SELECT [SiteId], [InheritPermission] FROM {Sites} {tenant} ORDER BY [SiteId]",
         tenant: true);
 
     /// <summary><c>Permissions.ReferenceId</c> はサイトとレコードで共有するため、<c>Sites</c> に結合してサイトの権限だけにする。</summary>
     public string SitePermissions => Select(
-        "SELECT p.\"ReferenceId\", p.\"DeptId\", p.\"GroupId\", p.\"UserId\", p.\"PermissionType\" "
-        + "FROM {Permissions} p INNER JOIN {Sites} s ON s.\"SiteId\" = p.\"ReferenceId\" {tenantS}",
+        "SELECT p.[ReferenceId], p.[DeptId], p.[GroupId], p.[UserId], p.[PermissionType] "
+        + "FROM {Permissions} p INNER JOIN {Sites} s ON s.[SiteId] = p.[ReferenceId] {tenantS} ORDER BY p.[ReferenceId], p.[DeptId], p.[GroupId], p.[UserId], p.[PermissionType]",
         tenant: false,
         tenantAlias: "s");
 
     public string Depts => Select(
-        "SELECT \"DeptId\", \"DeptCode\", \"DeptName\", \"Disabled\" FROM {Depts} {tenant}",
+        "SELECT [DeptId], [DeptCode], [DeptName], [Disabled] FROM {Depts} {tenant} ORDER BY [DeptId]",
         tenant: true);
 
     public string Groups => Select(
-        "SELECT \"GroupId\", \"GroupName\", \"Disabled\" FROM {Groups} {tenant}",
+        "SELECT [GroupId], [GroupName], [Disabled] FROM {Groups} {tenant} ORDER BY [GroupId]",
         tenant: true);
 
     public string Users => Select(
-        "SELECT \"UserId\", \"LoginId\", \"Name\", \"DeptId\", \"Disabled\" FROM {Users} {tenant} ORDER BY \"UserId\"",
+        "SELECT [UserId], [LoginId], [Name], [DeptId], [Disabled] FROM {Users} {tenant} ORDER BY [UserId]",
         tenant: true);
 
     /// <summary>管理者の判定用。1 人分だけを引く。<b>パスワードやそのハッシュの列は選ばない。</b></summary>
     public string UserAdmin => Select(
-        "SELECT \"TenantId\", \"UserId\", \"LoginId\", \"Disabled\", \"TenantManager\" FROM {Users} WHERE \"UserId\" = @userId {tenantAnd}",
+        "SELECT [TenantId], [UserId], [LoginId], [Disabled], [TenantManager] FROM {Users} WHERE [UserId] = @userId {tenantAnd}",
         tenant: false);
 
     /// <summary><c>ChildGroup</c> は、入れ子の展開で作られた行か。<c>Admin</c>（グループの編集権限）は、サイトの権限に効かないので読まない。</summary>
     public string GroupMembers =>
-        "SELECT \"GroupId\", \"DeptId\", \"UserId\", \"ChildGroup\" FROM " + Table("GroupMembers");
+        Select("SELECT [GroupId], [DeptId], [UserId], [ChildGroup] FROM {GroupMembers} ORDER BY [GroupId], [DeptId], [UserId], [ChildGroup]", tenant: false);
 
     /// <summary>入れ子の定義。テナントの列が無いので、<c>Groups</c> に結合して絞る（親のグループのテナント）。</summary>
     public string GroupChildren => Select(
-        "SELECT c.\"GroupId\", c.\"ChildId\" FROM {GroupChildren} c INNER JOIN {Groups} g ON g.\"GroupId\" = c.\"GroupId\" {tenantS}",
+        "SELECT c.[GroupId], c.[ChildId] FROM {GroupChildren} c INNER JOIN {Groups} g ON g.[GroupId] = c.[GroupId] {tenantS} ORDER BY c.[GroupId], c.[ChildId]",
         tenant: false,
         tenantAlias: "g");
 
     /// <summary>テナントの一覧。<b>名前だけ</b>を選ぶ（契約・設定の列は読まない）。テナントでは絞らない（切り替えの許可は、呼び出し側が決める）。</summary>
     public string Tenants =>
-        "SELECT \"TenantId\", \"TenantName\" FROM " + Table("Tenants") + " ORDER BY \"TenantId\"";
+        Select("SELECT [TenantId], [TenantName] FROM {Tenants} ORDER BY [TenantId]", tenant: false);
 
     public string LinkCandidates => Select(
-        "SELECT \"SiteId\", \"Title\", \"ReferenceType\", \"SiteSettings\" FROM {Sites} "
-        + "WHERE \"ReferenceType\" IN ('Issues', 'Results') "
-        + "AND (\"SiteSettings\" LIKE '%\"Links\"%' OR \"SiteSettings\" LIKE '%[[%') {tenantAnd}",
+        "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
+        + "WHERE [ReferenceType] IN ('Issues', 'Results') "
+        + "AND ([SiteSettings] LIKE '%\"Links\"%' OR [SiteSettings] LIKE '%![%' ESCAPE '!') {tenantAnd} ORDER BY [SiteId]",
         tenant: false);
 
-    public string DeletedSites => "SELECT \"SiteId\" FROM " + Table("Sites_deleted") + " WHERE \"SiteId\" = ANY(@ids)";
+    /// <summary>削除済みサイトの検索。値の列の書き方は方言で違う。PostgreSQL は配列を <c>ANY</c> へ渡し、SQL Server・MySQL は Dapper が <c>IN (@ids1, @ids2, ...)</c> に展開する。</summary>
+    public string DeletedSites => Select(
+        _provider is DatabaseProvider.PostgreSql
+            ? "SELECT [SiteId] FROM {Sites_deleted} WHERE [SiteId] = ANY(@ids)" // Npgsql は配列をそのまま渡す（IN の展開は効かない）
+            : "SELECT [SiteId] FROM {Sites_deleted} WHERE [SiteId] IN @ids",
+        tenant: false);
 
     private string Table(string name) =>
         SqlDialect.Quote(_provider, _schema) + "." + SqlDialect.Quote(_provider, name);
@@ -87,15 +96,19 @@ internal sealed class PleasanterSql
             ? SqlDialect.Quote(_provider, "TenantId")
             : tenantAlias + "." + SqlDialect.Quote(_provider, "TenantId");
         var condition = _tenantId is { } id ? $"{column} = {id}" : null;
-        return template
-            .Replace("{Sites}", Table("Sites"), StringComparison.Ordinal)
-            .Replace("{Permissions}", Table("Permissions"), StringComparison.Ordinal)
-            .Replace("{Depts}", Table("Depts"), StringComparison.Ordinal)
-            .Replace("{Groups}", Table("Groups"), StringComparison.Ordinal)
-            .Replace("{GroupChildren}", Table("GroupChildren"), StringComparison.Ordinal)
-            .Replace("{Users}", Table("Users"), StringComparison.Ordinal)
+        // 識別子の変換を先に行い、その後で表名・条件を差し込む（表名・条件は変換済み）
+        var sql = SqlDialect.Format(_provider, template);
+        foreach (var name in TableNames)
+        {
+            sql = sql.Replace("{" + name + "}", Table(name), StringComparison.Ordinal);
+        }
+
+        return sql
             .Replace("{tenant}", tenant && condition is not null ? "WHERE " + condition : string.Empty, StringComparison.Ordinal)
             .Replace("{tenantS}", condition is not null ? "WHERE " + condition : string.Empty, StringComparison.Ordinal)
             .Replace("{tenantAnd}", condition is not null ? "AND " + condition : string.Empty, StringComparison.Ordinal);
     }
+
+    private static readonly string[] TableNames =
+        ["Sites", "Sites_deleted", "Permissions", "Depts", "Groups", "GroupMembers", "GroupChildren", "Users", "Tenants"];
 }
