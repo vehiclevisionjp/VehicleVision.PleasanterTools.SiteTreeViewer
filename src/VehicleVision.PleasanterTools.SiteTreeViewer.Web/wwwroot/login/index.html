@@ -13,9 +13,56 @@
     <h1 id="title">サイトツリービューア</h1>
     <p class="lead">Pleasanter のサイトの権限の構造を表示するアプリです。管理者だけが見られます。</p>
     <p id="message" class="message" role="alert" hidden></p>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <form id="setup-form" method="post" class="form" hidden>
+      <h2>最初の管理者を作る</h2>
+      <label>ログイン ID<input name="loginId" autocomplete="username" required maxlength="100"></label>
+      <label>パスワード（12 文字以上）<input name="password" type="password" autocomplete="new-password" required minlength="12"></label>
+      <label id="setup-token-label" hidden>初期設定のトークン<input name="setupToken" type="password" autocomplete="off"></label>
+      <button class="btn" type="submit">作成</button>
+    </form>
+
+    <form id="password-form" method="post" class="form" hidden>
+      <label>ログイン ID<input name="loginId" autocomplete="username" required maxlength="100"></label>
+      <label>パスワード<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit">ログイン</button>
+    </form>
+
+    <form id="code-form" method="post" class="form" hidden>
+      <h2 id="code-title">認証コード</h2>
+      <label><span id="code-label">認証アプリの 6 桁の数字</span><input name="code" autocomplete="one-time-code" required maxlength="64" inputmode="text"></label>
+      <button class="btn" type="submit">確認</button>
+      <button class="btn secondary" type="button" id="toggle-recovery">復旧コードを使う</button>
+    </form>
+
+    <section id="enroll" class="form" hidden>
+      <h2>2 要素認証の登録</h2>
+      <p class="hint">認証アプリに次の秘密鍵（または otpauth の URI）を登録し、表示される 6 桁の数字を入力してください。</p>
+      <p><code id="enroll-secret"></code></p>
+      <p class="hint"><code id="enroll-uri" class="wrap"></code></p>
+      <form id="enroll-form" method="post" class="form">
+        <label>6 桁の数字<input name="code" autocomplete="one-time-code" required maxlength="8"></label>
+        <button class="btn" type="submit">登録</button>
+      </form>
+    </section>
+
+    <section id="recovery-codes" class="form" hidden>
+      <h2>復旧コード</h2>
+      <p class="hint">認証アプリを使えないときの予備です。各コードは 1 回だけ使えます。この画面を閉じると二度と表示されません。安全な場所に控えてください。</p>
+      <pre id="recovery-list" class="codes"></pre>
+      <button class="btn" type="button" id="recovery-done">控えた</button>
+    </section>
+
+    <form id="invite-form" method="post" class="form" hidden>
+      <h2>パスワードを決める</h2>
+      <label>新しいパスワード（12 文字以上）<input name="password" type="password" autocomplete="new-password" required minlength="12"></label>
+      <button class="btn" type="submit">決める</button>
+    </form>
+
     <div id="methods" class="methods" aria-live="polite"></div>
     <p id="wait" class="hint" hidden>別のタブで Pleasanter にログインしてください。ログインが済むと、この画面が自動で進みます。</p>
   </main>
-  <script src="login.js"></script>
+  <script type="module" src="login.js"></script>
 </body>
 </html>

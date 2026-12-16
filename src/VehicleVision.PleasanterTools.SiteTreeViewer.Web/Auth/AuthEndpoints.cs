@@ -26,7 +26,7 @@ internal static class AuthEndpoints
         // 利用者の名前と入った方式（画面の右上に出す）。認証が無効なら、そのことだけ返す
         auth.MapGet("/me", (HttpContext http) =>
             AuthItems.Get(http) is { } me
-                ? Results.Ok(new { enabled = true, loginId = me.LoginId, via = me.Via })
+                ? Results.Ok(new { enabled = true, loginId = me.LoginId, via = me.Via, account = settings.Password.Enabled })
                 : Results.Ok(new { enabled = false }));
 
         auth.MapPost("/logout", async (HttpContext http, IAdminSessionStore sessions, AuditWriter audit, CancellationToken ct) =>
@@ -42,10 +42,26 @@ internal static class AuthEndpoints
                 await audit.WriteAsync(http, AuditActions.SignOut, true).ConfigureAwait(false);
             }
 
+            // 2 要素の途中・登録し直しの途中も捨てる
+            foreach (var name in new[] { SessionCookies.PendingCookieName, SessionCookies.ReenrollCookieName })
+            {
+                if (SessionCookies.ReadNamed(http, name) is { } partial)
+                {
+                    await sessions.DeleteAsync(partial, ct).ConfigureAwait(false);
+                }
+
+                SessionCookies.ClearNamed(http, settings, name);
+            }
+
             SessionCookies.Clear(http, settings);
             http.Response.Headers.CacheControl = "no-store";
             return Results.NoContent();
         });
+
+        if (settings.Password.Enabled)
+        {
+            app.MapPasswordAuth(settings);
+        }
 
         if (!settings.Pleasanter.Enabled)
         {
@@ -135,6 +151,16 @@ internal static class AuthEndpoints
                 string.IsNullOrWhiteSpace(settings.Pleasanter.ButtonLabel) ? "Pleasanter でログイン" : settings.Pleasanter.ButtonLabel,
                 "auth/pleasanter/start",
                 ReturnSupported(settings)));
+        }
+
+        if (settings.Enabled && settings.Password.Enabled)
+        {
+            // ID・パスワード（と TOTP・復旧コード）の入力は、ログイン画面の中で行う。開始の経路は無い（画面が /auth/password/* を呼ぶ）
+            methods.Add(new AuthMethodInfo("password", "ID とパスワードでログイン", "auth/password/login", ReturnSupported: true));
+            if (settings.Password.Passkey.Enabled)
+            {
+                methods.Add(new AuthMethodInfo("passkey", "パスキーでログイン", "auth/password/login/passkey/begin", ReturnSupported: true));
+            }
         }
 
         return methods;

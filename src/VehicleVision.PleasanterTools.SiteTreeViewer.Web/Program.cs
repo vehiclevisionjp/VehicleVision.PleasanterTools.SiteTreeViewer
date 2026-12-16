@@ -10,7 +10,27 @@ using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 // 既定は localhost にだけ待ち受ける。変えるとき（--urls か ASPNETCORE_URLS）は、認証が要る（Issue #3。起動の検査で、満たさなければ止まる）
 const string DefaultUrl = "http://127.0.0.1:5280";
 
+// 秘密の鍵の生成: dotnet VehicleVision.PleasanterTools.SiteTreeViewer.Web.dll secret-key [出力先のファイル]
+if (args.Length > 0 && args[0] == "secret-key")
+{
+    return VehicleVision.PleasanterTools.Core.Security.SecretKeyCommand.Run(
+        args.Length > 1 ? args[1] : null, Console.Out, Console.Error, "SITETREEVIEWER_AUTH_SECRETKEY") ? 0 : 1;
+}
+
 var builder = WebApplication.CreateBuilder(args);
+try
+{
+    // Docker secrets などで、鍵・トークンをファイルから読む（SITETREEVIEWER_AUTH_SECRETKEY_FILE=/run/secrets/...）。環境変数に値を載せない
+    builder.Configuration.AddInMemoryCollection(SecretFiles.ReadEnvironment(
+        AuthSettings.Prefix,
+        name => name is PasswordAuthOptions.SecretKeySetting or PasswordAuthOptions.SetupTokenSetting));
+}
+catch (InvalidOperationException ex)
+{
+    Console.Error.WriteLine($"Configuration error: {ex.Message}");
+    return 2;
+}
+
 if (string.IsNullOrEmpty(builder.Configuration["urls"]) && string.IsNullOrEmpty(builder.Configuration["ASPNETCORE_URLS"]))
 {
     builder.WebHost.UseUrls(DefaultUrl);
@@ -46,6 +66,7 @@ if (listenUrls.Count == 0)
     listenUrls = [DefaultUrl];
 }
 
+auth = auth with { Exposed = !ListenUrls.IsLoopbackOnly(listenUrls) || auth.HasPublicHosts };
 var authErrors = auth.Validate(listenUrls, options.TenantId);
 if (authErrors.Count > 0)
 {
@@ -76,6 +97,16 @@ if (auth.Enabled)
     var authDb = app.Services.GetRequiredService<AuthServiceExtensions.AuthDatabaseInfo>();
     await AuthDatabase.Instance.Migrator.MigrateUpWithLockAsync(
         authDb.Provider, authDb.ConnectionString, AppDatabase.DefaultMigrationLockTimeout).ConfigureAwait(false);
+
+    if (auth.Password.Enabled && await app.Services.GetRequiredService<IAdminUserStore>().CountAsync().ConfigureAwait(false) == 0)
+    {
+        // 最初の管理者がまだ居ない。作るまで、アプリ専用のアカウントでは入れない
+        app.Logger.LogWarning(
+            auth.Exposed && auth.Password.SetupToken is null
+                ? "No administrator exists yet, and {Setting} is not set, so the first administrator cannot be created. Set it, restart, and open the login page."
+                : "No administrator exists yet. Open the login page to create the first administrator (it works only until one exists).",
+            PasswordAuthOptions.SetupTokenSetting);
+    }
 }
 else
 {

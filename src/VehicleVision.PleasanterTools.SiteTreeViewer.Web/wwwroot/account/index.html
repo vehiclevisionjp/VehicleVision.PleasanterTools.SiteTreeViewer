@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>アカウント - サイトツリービューア</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../login/login.css">
+  <link rel="stylesheet" href="account.css">
+</head>
+<body class="account">
+  <main>
+    <header class="top">
+      <h1>アカウント</h1>
+      <a class="btn secondary" href="../">ツリーへ戻る</a>
+    </header>
+    <p id="message" class="message" role="alert" hidden></p>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section class="panel" aria-labelledby="h-me">
+      <h2 id="h-me">自分</h2>
+      <p>ログイン ID: <strong id="me-login"></strong>（入った方法: <span id="me-via"></span>）</p>
+      <p>2 要素認証: <span id="me-totp"></span> <span id="me-codes"></span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-pw">
+      <h2 id="h-pw">パスワードの変更</h2>
+      <p class="hint">変えると、いまの端末以外のログインはすべて終わります。</p>
+      <form id="password-form" method="post" class="form">
+        <label>現在のパスワード<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+        <label>新しいパスワード（12 文字以上）<input name="newPassword" type="password" autocomplete="new-password" required minlength="12"></label>
+        <button class="btn" type="submit">変更</button>
+      </form>
+    </section>
+
+    <section class="panel" id="totp-panel" aria-labelledby="h-totp">
+      <h2 id="h-totp">2 要素認証（認証アプリ）</h2>
+      <p class="hint">登録・登録し直し・解除には、現在のパスワードが要ります。登録し直すと、復旧コードも作り直されます（前のコードは使えなくなります）。</p>
+      <form id="totp-begin-form" method="post" class="form">
+        <label>現在のパスワード<input name="password" type="password" autocomplete="current-password" required></label>
+        <div class="row">
+          <button class="btn" type="submit" id="totp-begin">登録・登録し直し</button>
+          <button class="btn secondary" type="button" id="totp-disable">解除</button>
+        </div>
+      </form>
+      <div id="totp-enroll" hidden>
+        <p class="hint">認証アプリに次の秘密鍵（または otpauth の URI）を登録し、6 桁の数字を入力してください（5 分以内）。</p>
+        <p><code id="totp-secret"></code></p>
+        <p class="hint"><code id="totp-uri" class="wrap"></code></p>
+        <form id="totp-complete-form" method="post" class="form">
+          <label>6 桁の数字<input name="code" autocomplete="one-time-code" required maxlength="8"></label>
+          <button class="btn" type="submit">登録</button>
+        </form>
+      </div>
+      <div id="totp-codes" hidden>
+        <p class="hint">新しい復旧コードです。各コードは 1 回だけ使えます。この画面を離れると二度と表示されません。</p>
+        <pre id="totp-codes-list" class="codes"></pre>
+      </div>
+    </section>
+
+    <section class="panel" id="passkey-panel" aria-labelledby="h-passkey" hidden>
+      <h2 id="h-passkey">パスキー</h2>
+      <p class="hint">登録するとパスワードなしでログインできます（端末の生体認証や PIN で本人確認します）。</p>
+      <ul id="passkey-list" class="list"></ul>
+      <form id="passkey-form" method="post" class="form">
+        <label>名前<input name="name" maxlength="50" placeholder="例: 事務所の PC"></label>
+        <label>現在のパスワード<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn" type="submit">パスキーを追加</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="h-sessions">
+      <h2 id="h-sessions">ログイン中の端末</h2>
+      <ul id="session-list" class="list"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="h-users">
+      <h2 id="h-users">管理者の一覧</h2>
+      <p class="hint">追加すると、招待の URL が 1 度だけ表示されます。メールは送らないので、本人へ手で渡してください（48 時間有効・1 回だけ使えます）。Pleasanter のログインで入った人にパスワードを持たせるときも「招待を出し直す」を使います。</p>
+      <ul id="user-list" class="list"></ul>
+      <form id="invite-form" method="post" class="form">
+        <label>追加する人のログイン ID<input name="loginId" required maxlength="100" autocomplete="off"></label>
+        <button class="btn" type="submit">追加して招待を出す</button>
+      </form>
+      <p id="invite-result" class="notice" hidden>招待の URL（1 度だけ表示）: <code id="invite-url" class="wrap"></code></p>
+    </section>
+  </main>
+  <script type="module" src="account.js"></script>
+</body>
+</html>
