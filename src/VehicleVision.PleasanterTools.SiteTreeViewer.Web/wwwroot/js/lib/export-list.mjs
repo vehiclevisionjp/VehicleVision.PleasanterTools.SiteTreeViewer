@@ -2,7 +2,8 @@
 // 元のデータは GET /api/export/sites の本文（{ sites: [...] }）。範囲の絞り込みは、サイト ID の一覧で行う。
 // 形式の決め（文字コード・区切り・改行・数式の無害化・列）は _documents/書き出しの形式.md。
 
-export const SCHEMA = { name: 'sitetreeviewer.sites', version: 1 };
+// 版 2: 先頭に tenantId（書き出したときのテナント。絞っていなければ null）を足した。スナップショット（Issue #10）が、読み込み時にテナントを照らすため。版 1 のファイルも読める
+export const SCHEMA = { name: 'sitetreeviewer.sites', version: 2 };
 
 /** UTF-8 の BOM。Excel が文字コードを UTF-8 と判定して、日本語が文字化けしないようにする。 */
 export const CSV_BOM = '﻿';
@@ -134,12 +135,14 @@ export function siteToJson(site) {
  * JSON の文書。
  * @param {{kind:string,label:string,rootSiteId?:number|null}} scope 範囲
  * @param {string} exportedAt ISO 8601（ローカルの時差つき）
+ * @param {number|null} [tenantId] 書き出したときのテナント ID（絞っていなければ null）
  */
-export function buildJson(data, siteIds, scope, exportedAt) {
+export function buildJson(data, siteIds, scope, exportedAt, tenantId = null) {
   const sites = pick(data, siteIds).map(siteToJson);
   return {
     schema: { ...SCHEMA },
     exportedAt,
+    tenantId: tenantId ?? null,
     scope: { kind: scope.kind, label: scope.label, rootSiteId: scope.rootSiteId ?? null, siteCount: sites.length },
     sites,
   };

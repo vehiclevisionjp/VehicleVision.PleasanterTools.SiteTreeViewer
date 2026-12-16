@@ -96,6 +96,7 @@ export function buildTreeSvg(p) {
     surface: col('--color-surface'), text: col('--color-text'), muted: col('--color-text-muted'), border: col('--color-border'),
     borderStrong: col('--color-border-strong'), primarySubtle: col('--color-primary-subtle'), primaryEdge: col('--color-primary-edge'),
     primaryText: col('--color-primary-text'), success: col('--color-success'), danger: col('--color-danger'), onFill: col('--color-on-fill'),
+    warning: parseHex(palette['--color-warning'] ?? '') ? palette['--color-warning'] : col('--color-text-muted'),
   };
   const dimIds = p.dimIds ?? new Set();
   const groupColor = (key) => {
@@ -201,7 +202,7 @@ function cardSvg(n, m, { c, groupColor, typeInfo, dim }) {
   }
   if (m?.corner) {
     const k = m.corner;
-    const fillCorner = k.state === 'ok' ? c.success : k.state === 'deny' ? c.danger : c.muted;
+    const fillCorner = k.state === 'ok' ? c.success : k.state === 'deny' ? c.danger : k.state === 'warn' ? c.warning : c.muted;
     out += `<g><title>${esc(k.label)}</title><circle cx="${n.w - 6}" cy="6" r="12" fill="${fillCorner}"/>${iconSvg(k.icon, n.w - 6 - 7.5, 7 - 7.5, 15, c.onFill)}</g>`;
   }
   return `${out}</g>`;

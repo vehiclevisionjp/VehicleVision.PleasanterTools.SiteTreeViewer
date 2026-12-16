@@ -5,10 +5,10 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Tests;
 public sealed class ViewCatalogTests
 {
     [Fact]
-    public void 画面に出すビューは_ツリー_ER_アクセス_点検の順()
+    public void 画面に出すビューは_ツリー_ER_アクセス_点検_スナップショットの順()
     {
         var views = ViewCatalog.All.Where(v => v.Available).OrderBy(v => v.Order).Select(v => v.Id);
-        Assert.Equal(["tree", "er", "access", "inspection"], views);
+        Assert.Equal(["tree", "er", "access", "inspection", "snapshot"], views);
     }
 
     [Fact]
