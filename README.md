@@ -26,7 +26,7 @@ dotnet run --project src/VehicleVision.PleasanterTools.SiteTreeViewer.Web
 # → http://127.0.0.1:5280
 ```
 
-- 対応する DB は PostgreSQL（SQL Server・MySQL は未対応）。暗号化されていない接続は止まります
+- 対応する DB は PostgreSQL・SQL Server・MySQL（`SITETREEVIEWER_DB_PROVIDER` に `postgresql`・`sqlserver`・`mysql`）。暗号化されていない接続は止まります。接続文字列の例・読み取り専用の保証の違い（SQL Server は DB 側の読み取り専用の宣言がなく、読み取り専用のロールが必要）・ロールの作り方は [DB の接続と読み取り専用](_documents/DBの接続と読み取り専用.md)
 - そのほかの設定: `SITETREEVIEWER_PLEASANTER_SCHEMA`（既定 `Implem.Pleasanter`）・`SITETREEVIEWER_PLEASANTER_TENANT_ID`（既定のテナント）・`SITETREEVIEWER_PLEASANTER_TENANT_IDS`（切り替えを許すテナント。カンマ区切り）・`ASPNETCORE_URLS`。認証を有効にするときは、見てよいテナントの明示が必須です
 - 認証（Pleasanter と同じドメインのリバースプロキシ配下で公開する構成・設定の一覧・トラブルシュート）は [認証の運用手順書](_documents/認証の運用手順書.md)。認証用の保存先は Pleasanter の DB とは別（既定は SQLite）
 - レイヤーを足すには [レイヤーの足し方](_documents/レイヤーの足し方.md)

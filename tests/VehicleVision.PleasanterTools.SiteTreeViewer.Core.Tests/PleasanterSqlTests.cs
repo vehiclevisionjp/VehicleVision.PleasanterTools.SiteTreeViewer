@@ -57,11 +57,9 @@ public sealed class PleasanterSqlTests
         Assert.Contains("AND \"TenantId\" = 3", Sql(tenant: 3).LinkCandidates, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(DatabaseProvider.SqlServer)]
-    [InlineData(DatabaseProvider.MySql)]
-    public void PostgreSQL以外は_まだ対応しない旨で断る(DatabaseProvider provider) =>
-        Assert.Throws<NotSupportedException>(() => new PleasanterSql(new PleasanterOptions(provider, "x", "pleasanter")));
+    [Fact]
+    public void SQLiteは_対応しない() =>
+        Assert.Throws<NotSupportedException>(() => new PleasanterSql(new PleasanterOptions(DatabaseProvider.Sqlite, "x", "pleasanter")));
 
     [Fact]
     public void 入れ子と複数テナントの読み取りは_必要な列だけで_秘密の列を選ばない()

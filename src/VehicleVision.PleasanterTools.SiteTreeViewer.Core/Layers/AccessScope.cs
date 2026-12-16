@@ -14,7 +14,6 @@ public static class AccessScope
         "ログインできない状態（ロックアウト・パスワードの期限切れなど）は見ていない。無効（Disabled）な利用者だけを、不可とする",
         "入れ子のグループは、Pleasanter が書き込みの時に展開した構成員（GroupMembers の ChildGroup）を読む。展開が古い場合も、Pleasanter と同じ結果になる",
         "テナント管理者・サービス管理者は、サイトの読み取りの特例にならない（Pleasanter の仕様）。管理画面の権限は、ここでは扱わない",
-        "PostgreSQL だけ（SQL Server・MySQL は未対応）",
     ];
 
     /// <summary>評価の前提（画面の注記）。</summary>

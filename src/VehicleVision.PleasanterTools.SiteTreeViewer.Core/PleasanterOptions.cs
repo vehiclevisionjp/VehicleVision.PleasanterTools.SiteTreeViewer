@@ -5,7 +5,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core;
 /// <summary>Pleasanter の DB の読み取り設定。</summary>
 /// <param name="Provider">RDBMS。</param>
 /// <param name="ConnectionString">接続文字列（読み取り専用の DB 利用者を推奨）。</param>
-/// <param name="Schema">Pleasanter のテーブルを持つスキーマ名。PostgreSQL の既定は <see cref="PleasanterOptions.DefaultSchema"/>。</param>
+/// <param name="Schema">Pleasanter のテーブルを持つスキーマ名（MySQL では DB 名）。既定は方言ごとに <see cref="DefaultSchemaFor"/> が決める。</param>
 /// <param name="TenantId">指定すると、そのテナントだけを読む（切り替えの既定。Pleasanter のログイン（方式 1）の管理者の判定もこのテナント）。</param>
 /// <param name="TenantIds">切り替えを許すテナント（複数テナント。<see cref="TenantId"/> を含む）。空・未指定なら、切り替えない（<see cref="TenantId"/> だけ）。</param>
 public sealed record PleasanterOptions(
@@ -35,7 +35,8 @@ public sealed record PleasanterOptions(
         var provider = db.ParseProvider(get(db.ProviderSetting), DatabaseProvider.PostgreSql);
         if (provider is DatabaseProvider.Sqlite)
         {
-            throw new InvalidOperationException("SQLite is not supported. Pleasanter's database is PostgreSQL (SQL Server and MySQL are planned).");
+            throw new InvalidOperationException(
+                $"SQLite is not supported. Set {db.ProviderSetting} to postgresql, sqlserver or mysql.");
         }
 
         var connectionString = db.ResolveConnectionString(provider, get(db.ConnectionStringSetting), contentRootPath);
@@ -61,9 +62,42 @@ public sealed record PleasanterOptions(
         return new PleasanterOptions(
             provider,
             connectionString,
-            string.IsNullOrWhiteSpace(schema) ? DefaultSchema : schema.Trim(),
+            string.IsNullOrWhiteSpace(schema) ? DefaultSchemaFor(provider, connectionString) : schema.Trim(),
             tenantId,
             tenantIds);
+    }
+
+    /// <summary>
+    /// 既定のスキーマ名。PostgreSQL は <see cref="DefaultSchema"/>、SQL Server は <c>dbo</c>、
+    /// MySQL は接続文字列の DB 名（MySQL にスキーマの階層はなく、DB 名で修飾する）。
+    /// </summary>
+    public static string DefaultSchemaFor(DatabaseProvider provider, string connectionString)
+    {
+        switch (provider)
+        {
+            case DatabaseProvider.PostgreSql:
+                return DefaultSchema;
+            case DatabaseProvider.SqlServer:
+                return "dbo";
+            case DatabaseProvider.MySql:
+                string database;
+                try
+                {
+                    database = new MySqlConnector.MySqlConnectionStringBuilder(connectionString).Database;
+                }
+                catch (ArgumentException)
+                {
+                    // 文言に接続文字列を含めない
+                    throw new InvalidOperationException("The MySQL connection string is not valid.");
+                }
+
+                return string.IsNullOrWhiteSpace(database)
+                    ? throw new InvalidOperationException(
+                        $"The MySQL connection string has no Database. Add Database=<name> or set {SchemaSetting} to the database name of Pleasanter.")
+                    : database;
+            default:
+                throw new NotSupportedException($"The database provider {provider} is not supported.");
+        }
     }
 
     private static List<int>? ParseTenantIds(string? text)
