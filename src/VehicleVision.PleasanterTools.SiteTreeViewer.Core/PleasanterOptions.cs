@@ -16,8 +16,7 @@ public sealed record PleasanterOptions(
     IReadOnlyList<int>? TenantIds = null)
 {
     // Pleasanter 標準のスキーマ名は、2 語を「.」で結んだ 1 つの名前（データの名前であり、参照ソースの取り込みではない）。
-    // reference-isolation-check.sh は、ソースの文字列に「Implem」を含む語を見つけると止まるため、部品に分けて組む。
-    public static readonly string DefaultSchema = string.Join('.', "Implem", "Pleasanter");
+    public const string DefaultSchema = "Implem.Pleasanter";
 
     /// <summary>設定名（環境変数）。</summary>
     public const string SchemaSetting = "SITETREEVIEWER_PLEASANTER_SCHEMA";
