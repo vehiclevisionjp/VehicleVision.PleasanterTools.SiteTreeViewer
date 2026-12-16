@@ -59,7 +59,7 @@ public sealed class InheritPermissionOperation(WriteOptions options) : IWriteOpe
             .Select(s => new InheritSite(s.SiteId, s.Title))
             .ToList();
         var sameHolder = Descendants(sites, siteId).Where(id => holderOf.GetValueOrDefault(id, id) == holder && holder != siteId).Select(id => new InheritSite(id, byId[id].Title)).ToList();
-        var dependents = sites.Where(s => s.SiteId != siteId && holderOf.GetValueOrDefault(s.SiteId, s.SiteId) == siteId).Select(s => new InheritSite(s.SiteId, s.Title)).ToList();
+        var dependents = InheritImpact.Children(sites, holderOf, siteId).Select(s => new InheritSite(s.SiteId, s.Title)).ToList();
         return new InheritView(
             siteId,
             site.Title,
@@ -327,7 +327,7 @@ public sealed class InheritPermissionOperation(WriteOptions options) : IWriteOpe
             notices.Add($"承継元を、{env.Label(env.CurrentHolder)} から {holderLabel} へ変える。このサイト自身の権限の行は、使われない（DB には残る）。");
         }
 
-        var dependents = env.Sites.Where(s => s.SiteId != site.SiteId && env.HolderOf.GetValueOrDefault(s.SiteId, s.SiteId) == site.SiteId).Select(s => s.Title).ToList();
+        var dependents = InheritImpact.Children(env.Sites, env.HolderOf, site.SiteId).Select(s => s.Title).ToList();
         if (dependents.Count > 0)
         {
             notices.Add($"このサイトを承継元にしているサイトが {dependents.Count} 件ある（{Sample(dependents)}）。これらの承継元は変わらず、引き続き、このサイト自身の権限の行に従う（復活すると、その行は、このサイトでは使われず、アプリからも編集できなくなる）。必要なら、これらも、同じ承継元へ付け替えること。");
