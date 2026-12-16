@@ -142,11 +142,11 @@ export function initMove({ state, esc, getTenantId, reloadTree, onReady }) {
       const result = await executeWrite(fetchFn, MOVE_OPERATION, moveRequest(ui.siteId, ui.parentId), ui.plan.digest);
       if (result.ok) {
         ui.done = true;
-        ui.message = '移動した。ツリーを更新している。';
+        ui.message = '移動しました。ツリーを更新しています。';
         ui.busy = false;
         draw();
         await reloadTree(ui.siteId);
-        ui.message = '移動した。';
+        ui.message = '移動しました。';
       } else {
         ui.error = result.retryPreview ? `${result.message} プレビューからやり直すこと。` : result.message;
         if (result.retryPreview) {
