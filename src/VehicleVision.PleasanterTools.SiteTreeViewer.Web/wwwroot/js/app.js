@@ -11,6 +11,7 @@ import { initEr } from './er-ui.js';
 import { withTenant } from './lib/access.mjs';
 import { initAccess } from './access-ui.js';
 import { initSnapshot } from './snapshot-ui.js';
+import { initPermissionsEdit } from './permissions-edit-ui.js';
 import { diffLayerResult } from './lib/snapshot-diff.mjs';
 
 const NODE = { nodeW: 210, nodeH: 60, gapX: 28, gapY: 56 };
@@ -524,6 +525,7 @@ function renderDetail() {
     html += '<section><p class="stv-detail-empty">上のレイヤーを重ねると、承継状態・権限の中身・利用者のアクセスをここに出します。</p></section>';
   }
   box.innerHTML = `${html}</div>`;
+  permEdit.mount(n);
   if (state.focusSection) {
     box.querySelector(`[data-section="${state.focusSection}"]`)?.classList.add('is-focus');
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -754,6 +756,14 @@ function openTree(id) {
   goto(id);
 }
 
+// 権限の編集（書き込みが有効なときだけ、詳細欄に出る）
+const permEdit = initPermissionsEdit({
+  box: $('detail'),
+  getJson,
+  fetchFn: (url, init) => fetch(withTenant(url, tenant.id), init),
+  esc,
+  onChanged: async () => { await Promise.all(state.active.map(loadLayer)); },
+});
 const er = initEr({ state, getJson, esc, typeInfo, itemsHtml, layerSectionsHtml, openTree, setStatus });
 initExport({ state, node: NODE, typeInfo, getJson, er });
 const access = initAccess({
