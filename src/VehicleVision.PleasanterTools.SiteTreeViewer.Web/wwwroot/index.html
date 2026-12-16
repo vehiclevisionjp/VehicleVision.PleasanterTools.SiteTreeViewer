@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/app-ui.css">
   <link rel="stylesheet" href="css/app-layout.css">
   <link rel="stylesheet" href="css/sitetree.css">
+  <link rel="stylesheet" href="css/access.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">本文へ移動</a>
@@ -22,6 +23,7 @@
     <span class="vv-brand"><span class="material-symbols-rounded" aria-hidden="true">account_tree</span><span>サイトツリービューア</span></span>
     <nav class="vv-global-nav" id="views" aria-label="ビュー"></nav>
     <div class="vv-header-tools">
+      <label class="stv-tenant" id="tenant-box" hidden><span class="material-symbols-rounded" aria-hidden="true">domain</span><span class="visually-hidden">テナント</span><select class="vv-select" id="tenant"></select></label>
       <div id="session" hidden style="display:flex;align-items:center;gap:.5rem">
         <span class="material-symbols-rounded" aria-hidden="true">person</span>
         <span id="session-user"></span>
@@ -105,6 +107,13 @@
       <section class="stv-detail" id="er-detail" aria-label="箱の詳細" aria-live="polite">
         <p class="stv-detail-empty">箱を選ぶと、ここにリンク列・ルックアップ・レイヤーの詳細を出します。</p>
       </section>
+    </section>
+
+    <section id="view-access" class="stv-view" aria-label="アクセスの逆引き" hidden>
+      <div class="vv-page-head">
+        <div><h1>アクセスの逆引き</h1><p class="vv-page-description">利用者・組織・グループを選ぶと、アクセスできるサイトと、その理由（本人・組織・グループ・入れ子・全ユーザー）を出します。サイト名を選ぶと、ツリーの該当ノードへ移ります。</p></div>
+      </div>
+      <div id="access"></div>
     </section>
 
     <section id="view-inspection" class="stv-view" aria-label="点検" hidden>

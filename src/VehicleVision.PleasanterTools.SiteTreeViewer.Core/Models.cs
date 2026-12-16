@@ -18,7 +18,14 @@ public sealed record UserInfo(int UserId, string LoginId, string Name, int DeptI
 /// <summary>管理者の判定に使う、Pleasanter の利用者の 1 行（パスワードやハッシュは読まない）。</summary>
 public sealed record UserAdminInfo(int TenantId, int UserId, string LoginId, bool Disabled, bool TenantManager);
 
-public sealed record GroupMember(int GroupId, int DeptId, int UserId);
+/// <summary>グループの構成員（利用者か組織）。<paramref name="ChildGroup"/> が <c>true</c> の行は、子グループの構成員を、親へ展開したもの（入れ子。Pleasanter が書き込みの時に作る）。</summary>
+public sealed record GroupMember(int GroupId, int DeptId, int UserId, bool ChildGroup = false);
+
+/// <summary>グループの入れ子の定義（<paramref name="GroupId"/> が親で、<paramref name="ChildId"/> が子）。</summary>
+public sealed record GroupChild(int GroupId, int ChildId);
+
+/// <summary>テナント（切り替えの一覧に出す名前だけ。契約の設定などは読まない）。</summary>
+public sealed record TenantInfo(int TenantId, string? TenantName);
 
 /// <summary>リンクの取り出しに使う、サイトの設定 JSON（生）。</summary>
 public sealed record SiteSettingsRaw(long SiteId, string Title, string ReferenceType, string? SiteSettings);

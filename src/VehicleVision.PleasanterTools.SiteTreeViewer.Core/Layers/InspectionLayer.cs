@@ -7,7 +7,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 /// 点検。点検ビューの所見があるサイトに、ツリー上で、警告のアイコン（角の丸印）と、項目の短い名前（サブ行）を重ねる。
 /// 判定は <see cref="SiteInspector"/>（点検ビューと同じ）。
 /// </summary>
-public sealed class InspectionLayer(IPleasanterReader reader) : ILayer
+public sealed class InspectionLayer : ILayer
 {
     public const string LayerId = "inspection";
 
@@ -24,7 +24,9 @@ public sealed class InspectionLayer(IPleasanterReader reader) : ILayer
         IReadOnlyDictionary<string, string> parameters,
         CancellationToken cancellationToken)
     {
-        var report = await SiteInspector.InspectAsync(reader, cancellationToken).ConfigureAwait(false);
+        // 読み取りは要求ごと（複数テナントでは、要求したテナントだけを読むもの）を、コンテキストから受け取る。レイヤーは読み取りを持たない
+        ArgumentNullException.ThrowIfNull(context);
+        var report = await SiteInspector.InspectAsync(context.Reader, cancellationToken).ConfigureAwait(false);
         return Build(report);
     }
 

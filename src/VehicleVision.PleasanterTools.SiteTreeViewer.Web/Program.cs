@@ -7,7 +7,9 @@ using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Views;
 using VehicleVision.PleasanterTools.Core.Data;
 using VehicleVision.PleasanterTools.Core.Web;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Access;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Tenants;
 
 // 既定は localhost にだけ待ち受ける。変えるとき（--urls か ASPNETCORE_URLS）は、認証が要る（Issue #3。起動の検査で、満たさなければ止まる）
 const string DefaultUrl = "http://127.0.0.1:5280";
@@ -80,13 +82,21 @@ if (authErrors.Count > 0)
     return 2;
 }
 
+// 複数テナント（Issue #9）: 認証が有効なら、見てよいテナントを明示しなければ起動しない（安全側）
+if (TenantAccess.StartupError(options, auth.Enabled) is { } tenantError)
+{
+    Console.Error.WriteLine($"Configuration error: {tenantError}");
+    return 2;
+}
+
 var loopbackOnly = ListenUrls.IsLoopbackOnly(listenUrls);
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
 builder.Services.AddSingleton(options);
 // 読み取り専用の Pleasanter の DB。認証用の保存先（読み書きできる別の DB）とは別
 builder.Services.AddSingleton(new PleasanterReader(options));
-builder.Services.AddSingleton<IPleasanterReader>(sp => sp.GetRequiredService<PleasanterReader>());
+// 要求ごとの読み取り（IPleasanterReader・IPleasanterAccessReader）は、見てよいテナントを確かめてから渡す（Tenants/TenantScope.cs）
+builder.Services.AddTenantScope();
 builder.Services.AddSingleton<IPleasanterAdminLookup>(sp => sp.GetRequiredService<PleasanterReader>());
 builder.Services.AddSiteTreeViewerAuth(builder.Configuration, builder.Environment.ContentRootPath, auth);
 builder.Services.AddSiteTreeViewerLayers();
@@ -185,6 +195,9 @@ else
     app.MapGet("/auth/me", () => Results.Ok(new { enabled = false }));
 }
 
+// /api の要求で、見てよいテナントを決める（認証の関門より後）
+app.UseTenantScope(options, auth, app.Services.GetRequiredService<PleasanterReader>());
+
 // ルーティングは、サブパスを剥がした後に行う（既定は先頭で行われ、サブパス付きの経路に当たらない）
 app.UseRouting();
 app.UseDefaultFiles();
@@ -195,6 +208,11 @@ var api = app.MapGroup("/api");
 api.MapGet("/views", () => ViewCatalog.All.Where(v => v.Available).OrderBy(v => v.Order));
 
 api.MapGet("/layers", (LayerRegistry layers) => layers.Definitions);
+
+// テナントの切り替え（見てよいテナントだけ）と、利用者のアクセスの逆引き（Issue #9）
+api.MapGet("/tenants", (HttpContext http, PleasanterReader baseReader, CancellationToken ct) =>
+    TenantScope.ListAsync(http, options, auth, baseReader, ct));
+api.MapAccess();
 
 api.MapGet("/tree", async (IPleasanterReader reader, CancellationToken ct) =>
     new { sites = await reader.GetSitesAsync(ct).ConfigureAwait(false) });
