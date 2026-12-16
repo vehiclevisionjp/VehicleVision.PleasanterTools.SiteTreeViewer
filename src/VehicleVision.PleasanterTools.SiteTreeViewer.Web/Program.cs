@@ -1,5 +1,6 @@
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Export;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Views;
@@ -234,6 +235,13 @@ api.MapGet("/layers/{id}", async (string id, HttpRequest request, LayerRegistry 
 
 api.MapGet("/links", async (IPleasanterReader reader, CancellationToken ct) =>
     await LinkInspector.InspectAsync(reader, ct).ConfigureAwait(false));
+
+// 書き出し用の一覧（サイトごとの承継元と実効の権限の中身）。読み取りだけ。接続文字列・認証情報は持たない。範囲の絞り込みと CSV・JSON への整形は画面側
+api.MapGet("/export/sites", async (HttpContext http, IPleasanterReader reader, CancellationToken ct) =>
+{
+    http.Response.Headers.CacheControl = "no-store";
+    return Results.Ok(await SiteExportBuilder.LoadAsync(reader, ct).ConfigureAwait(false));
+});
 
 api.MapFallback(() => Results.NotFound(new { error = "Not found." }));
 

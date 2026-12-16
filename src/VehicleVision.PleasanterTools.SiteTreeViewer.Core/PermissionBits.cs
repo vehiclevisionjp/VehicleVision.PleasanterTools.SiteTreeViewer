@@ -30,6 +30,10 @@ public static class PermissionBits
     public static IReadOnlyList<string> Names(long type) =>
         Bits.Where(b => (type & b.Bit) == b.Bit).Select(b => b.Label).ToList();
 
+    /// <summary>立っているビットの識別子（<c>Read</c>・<c>Create</c> …。書き出しの JSON の値。表記は Pleasanter の権限種別の名前）。</summary>
+    public static IReadOnlyList<string> Keys(long type) =>
+        Bits.Where(b => (type & b.Bit) == b.Bit).Select(b => b.Key).ToList();
+
     /// <summary>既定のパターンに一致すれば、その名前（読み取りのみ・読み書き・リーダー・管理者）。</summary>
     public static string? PatternName(long type) =>
         Patterns.Where(p => p.Value == type).Select(p => p.Name).FirstOrDefault();
