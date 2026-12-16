@@ -169,8 +169,8 @@ internal static class WriteEndpoints
         WriteCredentialResolver.ResolveAsync(
             options,
             TenantScope.ViaPleasanter(http),
-            // 本アプリの cookie は Pleasanter へ渡さない（方式 1 の確認と同じ除き方）
-            PleasanterSessionVerifier.BuildCookieHeader(http.Request.Headers.Cookie, auth.Pleasanter).Header,
+            // 方式 1 の確認と同じ転送の規則（SessionLink の GetForwardingCookie。認証クッキーと分割だけ。本アプリの cookie は渡さない）
+            http.RequestServices.GetRequiredService<IPleasanterIdentityVerifier>().GetForwardingCookie(http.Request.Headers.Cookie),
             keys,
             ct);
 

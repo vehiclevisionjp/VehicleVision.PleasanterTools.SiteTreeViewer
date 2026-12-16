@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 using VehicleVision.PleasanterTools.Core.Web;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
+using SessionLink = VehicleVision.PleasanterTools.SessionLink;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 
@@ -25,49 +27,38 @@ public sealed class ManualTime : TimeProvider
     public void Advance(TimeSpan span) => _now += span;
 }
 
-/// <summary>Pleasanter への問い合わせの代役。cookie は覚えておく（転送した内容を確かめるため）。</summary>
-public sealed class FakeVerifier : IPleasanterSessionVerifier
+/// <summary>Pleasanter への問い合わせの代役。クッキーの選別は、本物（SessionLink の <c>GetForwardingCookie</c>）と同じ。転送した内容を覚えておく。</summary>
+internal sealed class FakeVerifier : IPleasanterIdentityVerifier
 {
-    public PleasanterSessionResult Result { get; set; } = PleasanterSessionResult.Unauthenticated("no-cookie");
+    private readonly SessionLink.PleasanterSsoClient _cookies = new(new SessionLink.PleasanterSsoOptions { BaseUrl = new Uri("https://pleasanter.invalid/") });
+
+    public PleasanterVerification Result { get; set; } = PleasanterVerification.Unauthenticated("no-cookie");
+
+    /// <summary>所属の確認の結果（許可した組織・グループの指定があるときだけ使われる）。</summary>
+    public PleasanterMembershipVerdict Membership { get; set; } = new(PleasanterMembershipStatus.Allowed, "ok");
 
     public int Calls { get; private set; }
 
     public string? LastCookieHeader { get; private set; }
 
-    public Task<PleasanterSessionResult> VerifyAsync(StringValues cookieHeaders, IPleasanterSsoVerificationOptions options, CancellationToken cancellationToken = default)
+    public string? GetForwardingCookie(IEnumerable<string> cookieHeaders) => _cookies.GetForwardingCookie(cookieHeaders);
+
+    public Task<PleasanterVerification> VerifyAsync(IEnumerable<string> cookieHeaders, System.Net.IPAddress? trustedClientIp, CancellationToken cancellationToken)
     {
         Calls++;
-        LastCookieHeader = PleasanterSessionVerifier.BuildCookieHeader(cookieHeaders, options).Header;
+        LastCookieHeader = _cookies.GetForwardingCookie(cookieHeaders);
         return Task.FromResult(Result);
     }
 
-    public static PleasanterSessionResult Admin(int tenant = 1, int userId = 2, string loginId = "stv-admin") =>
-        new(PleasanterSessionStatus.Authenticated, new PleasanterIdentity(tenant, userId, loginId, "Name"));
+    public Task<PleasanterMembershipVerdict> CheckMembershipAsync(
+        IEnumerable<string> cookieHeaders, int tenantId, VerifiedPleasanterUser identity, System.Net.IPAddress? trustedClientIp, CancellationToken cancellationToken) =>
+        Task.FromResult(Membership);
+
+    public static PleasanterVerification Admin(int tenant = 1, int userId = 2, string loginId = "stv-admin", bool? tenantManager = true) =>
+        PleasanterVerification.Admin(tenant, userId, loginId, tenantManager);
 }
 
-/// <summary>Pleasanter の利用者の行の代役。</summary>
-public sealed class FakeAdminLookup : IPleasanterAdminLookup
-{
-    public Dictionary<int, UserAdminInfo> Rows { get; } = new()
-    {
-        [2] = new(1, 2, "stv-admin", false, true),
-        [3] = new(1, 3, "stv-user", false, false),
-    };
-
-    public bool Throw { get; set; }
-
-    public Task<UserAdminInfo?> FindUserAdminAsync(int userId, CancellationToken cancellationToken)
-    {
-        if (Throw)
-        {
-            throw new InvalidOperationException("db down");
-        }
-
-        return Task.FromResult(Rows.GetValueOrDefault(userId));
-    }
-}
-
-public sealed class AppFixture : IDisposable
+internal sealed class AppFixture : IDisposable
 {
     private readonly Dictionary<string, string?> _previous = [];
     private readonly string _dbFile = Path.Combine(Path.GetTempPath(), "stv-test-" + Guid.NewGuid().ToString("N") + ".db");
@@ -99,13 +90,11 @@ public sealed class AppFixture : IDisposable
 
         Time = new ManualTime();
         Verifier = new FakeVerifier();
-        Lookup = new FakeAdminLookup();
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(Time);
-                services.AddSingleton<IPleasanterSessionVerifier>(Verifier);
-                services.AddSingleton<IPleasanterAdminLookup>(Lookup);
+                services.AddSingleton<IPleasanterIdentityVerifier>(Verifier);
             }));
     }
 
@@ -114,8 +103,6 @@ public sealed class AppFixture : IDisposable
     public ManualTime Time { get; }
 
     public FakeVerifier Verifier { get; }
-
-    public FakeAdminLookup Lookup { get; }
 
     /// <summary>リダイレクトを追わず、cookie を自動で管理しない（Set-Cookie を自分で見るため）。</summary>
     public HttpClient NewClient(string host = "localhost") =>

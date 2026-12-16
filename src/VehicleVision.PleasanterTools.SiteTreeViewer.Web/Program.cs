@@ -123,7 +123,6 @@ builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(new PleasanterReader(options));
 // 要求ごとの読み取り（IPleasanterReader・IPleasanterAccessReader）は、見てよいテナントを確かめてから渡す（Tenants/TenantScope.cs）
 builder.Services.AddTenantScope();
-builder.Services.AddSingleton<IPleasanterAdminLookup>(sp => sp.GetRequiredService<PleasanterReader>());
 builder.Services.AddSiteTreeViewerAuth(builder.Configuration, builder.Environment.ContentRootPath, auth);
 builder.Services.AddSiteTreeViewerLayers();
 builder.Services.AddSiteTreeViewerWrite(writeOptions, auth);

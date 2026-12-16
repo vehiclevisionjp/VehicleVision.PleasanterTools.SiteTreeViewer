@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using VehicleVision.PleasanterTools.Core.Data;
 using VehicleVision.PleasanterTools.Core.Web;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core;
-using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 
@@ -28,20 +27,20 @@ internal sealed record PleasanterSignInResult(PleasanterSignInOutcome Outcome, s
 /// </summary>
 /// <remarks>
 /// <para>
-/// 本人は、ブラウザが持つ Pleasanter の cookie を転送して Pleasanter に決めさせる（<see cref="IPleasanterSessionVerifier"/>。
+/// 本人は、ブラウザが持つ Pleasanter の cookie を転送して Pleasanter に決めさせる（<see cref="IPleasanterIdentityVerifier"/>。実体は SessionLink。
 /// 他人の ID を渡す入口は無い）。<b>cookie は検証のために 1 回転送するだけで、保存もログ出力もしない。</b>
 /// </para>
 /// <para>
-/// テナント管理者かどうかは、Pleasanter の DB の <c>Users.TenantManager</c> で決める（Pleasanter 本体の
-/// <c>Permissions.CanManageTenant</c> と同じ列。読み取りのみ）。無効な利用者・別のテナントは拒否する。
+/// テナント管理者かどうかは、本人確認と同じ <c>api/users/get</c> の応答の <c>TenantManager</c> で決める
+/// （<b><c>true</c> のときだけ</b>管理者。応答に無い・<c>false</c> は管理者ではない）。別のテナントは拒否する。
+/// 無効な利用者は、Pleasanter が <c>api/users/get</c> に答えないので、本人確認の時点で通らない。
 /// 判定は<b>入るとき</b>と<b>一定間隔の再検証</b>で行い、Pleasanter でのログアウト・別人への入れ替わり・管理者の取り消しを、本アプリへ反映する。
 /// </para>
 /// </remarks>
 internal sealed class PleasanterSignIn(
     AuthSettings settings,
     PleasanterOptions pleasanter,
-    IPleasanterSessionVerifier verifier,
-    IPleasanterAdminLookup lookup,
+    IPleasanterIdentityVerifier verifier,
     IAdminUserStore users,
     IAdminSessionStore sessions,
     AuditWriter audit,
@@ -58,23 +57,20 @@ internal sealed class PleasanterSignIn(
             return new(PleasanterSignInOutcome.Unavailable, "disabled");
         }
 
-        var verification = await verifier.VerifyAsync(http.Request.Headers.Cookie, options, cancellationToken).ConfigureAwait(false);
+        var verification = await verifier.VerifyAsync(http.Request.Headers.Cookie, http.Connection.RemoteIpAddress, cancellationToken).ConfigureAwait(false);
         switch (verification.Status)
         {
-            case PleasanterSessionStatus.Unauthenticated:
+            case PleasanterVerificationStatus.Unauthenticated:
                 // まだログインしていないだけ（画面は待つ間これを繰り返す）。記録しない
                 return new(PleasanterSignInOutcome.NotLoggedIn, verification.Reason);
-            case PleasanterSessionStatus.NotAllowed:
-                await Reject(http, null, verification.Reason).ConfigureAwait(false);
-                return new(PleasanterSignInOutcome.Forbidden, verification.Reason);
-            case PleasanterSessionStatus.UpstreamError:
+            case PleasanterVerificationStatus.UpstreamError:
                 logger.LogWarning("Pleasanter sign-in could not be verified ({Reason}).", verification.Reason);
                 await audit.WriteAsync(http, AuditActions.PleasanterRejected, false, detail: "upstream:" + verification.Reason).ConfigureAwait(false);
                 return new(PleasanterSignInOutcome.Unavailable, verification.Reason);
         }
 
         var identity = verification.Identity!;
-        var verdict = await JudgeAsync(identity, cancellationToken).ConfigureAwait(false);
+        var verdict = await JudgeAsync(http, identity, cancellationToken).ConfigureAwait(false);
         if (verdict.Outcome != PleasanterSignInOutcome.SignedIn)
         {
             await Reject(http, verdict.Outcome == PleasanterSignInOutcome.Forbidden ? identity.LoginId : null, verdict.Reason).ConfigureAwait(false);
@@ -162,12 +158,12 @@ internal sealed class PleasanterSignIn(
             return (true, false);
         }
 
-        var verification = await verifier.VerifyAsync(http.Request.Headers.Cookie, options, cancellationToken).ConfigureAwait(false);
+        var verification = await verifier.VerifyAsync(http.Request.Headers.Cookie, http.Connection.RemoteIpAddress, cancellationToken).ConfigureAwait(false);
         switch (verification.Status)
         {
-            case PleasanterSessionStatus.Authenticated
+            case PleasanterVerificationStatus.Authenticated
                 when verification.Identity is { } identity && identity.TenantId == keys.TenantId && identity.UserId == keys.UserId:
-                var verdict = await JudgeAsync(identity, cancellationToken).ConfigureAwait(false);
+                var verdict = await JudgeAsync(http, identity, cancellationToken).ConfigureAwait(false);
                 if (verdict.Outcome == PleasanterSignInOutcome.SignedIn)
                 {
                     await sessions.TouchPleasanterVerifiedAsync(sessionId, now, cancellationToken).ConfigureAwait(false);
@@ -176,10 +172,10 @@ internal sealed class PleasanterSignIn(
 
                 logger.LogInformation("The Pleasanter user is no longer an administrator; ending the session ({Reason}).", verdict.Reason);
                 return (false, verdict.Outcome == PleasanterSignInOutcome.Unavailable);
-            case PleasanterSessionStatus.Authenticated:
+            case PleasanterVerificationStatus.Authenticated:
                 logger.LogWarning("A different Pleasanter user is signed in now; ending the session.");
                 return (false, false);
-            case PleasanterSessionStatus.UpstreamError:
+            case PleasanterVerificationStatus.UpstreamError:
                 logger.LogWarning("Pleasanter could not be asked again; ending the session ({Reason}).", verification.Reason);
                 return (false, true);
             default:
@@ -188,43 +184,35 @@ internal sealed class PleasanterSignIn(
         }
     }
 
-    /// <summary>本人が、設定したテナントの、有効なテナント管理者か。</summary>
-    private async Task<PleasanterSignInResult> JudgeAsync(PleasanterIdentity identity, CancellationToken cancellationToken)
+    /// <summary>本人が、設定したテナントのテナント管理者で、許可した所属に入っているか。</summary>
+    private async Task<PleasanterSignInResult> JudgeAsync(HttpContext http, VerifiedPleasanterUser identity, CancellationToken cancellationToken)
     {
         if (pleasanter.TenantId is not { } tenant || identity.TenantId != tenant)
         {
             return new(PleasanterSignInOutcome.Forbidden, "tenant-mismatch");
         }
 
-        UserAdminInfo? row;
-        try
+        // true のときだけ管理者（null・false は拒否。安全側）
+        if (identity.TenantManager != true)
         {
-            row = await lookup.FindUserAdminAsync(identity.UserId, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogError(ex, "Failed to read the Pleasanter user row to check the tenant administrator flag.");
-            return new(PleasanterSignInOutcome.Unavailable, "db-error");
+            return new(PleasanterSignInOutcome.Forbidden, "not-tenant-manager");
         }
 
-        if (row is null || row.TenantId != tenant)
+        if (settings.Pleasanter.HasMembershipRestriction)
         {
-            return new(PleasanterSignInOutcome.Forbidden, "user-not-found");
+            var membership = await verifier.CheckMembershipAsync(http.Request.Headers.Cookie, tenant, identity, http.Connection.RemoteIpAddress, cancellationToken)
+                .ConfigureAwait(false);
+            switch (membership.Status)
+            {
+                case PleasanterMembershipStatus.Denied:
+                    return new(PleasanterSignInOutcome.Forbidden, membership.Reason);
+                case PleasanterMembershipStatus.Unavailable:
+                    logger.LogWarning("The Pleasanter membership could not be checked ({Reason}).", membership.Reason);
+                    return new(PleasanterSignInOutcome.Unavailable, membership.Reason);
+            }
         }
 
-        if (!string.Equals(row.LoginId, identity.LoginId, StringComparison.Ordinal))
-        {
-            return new(PleasanterSignInOutcome.Forbidden, "login-id-mismatch");
-        }
-
-        if (row.Disabled)
-        {
-            return new(PleasanterSignInOutcome.Forbidden, "disabled");
-        }
-
-        return row.TenantManager
-            ? new(PleasanterSignInOutcome.SignedIn, "ok")
-            : new(PleasanterSignInOutcome.Forbidden, "not-tenant-manager");
+        return new(PleasanterSignInOutcome.SignedIn, "ok");
     }
 
     private async Task Reject(HttpContext http, string? loginId, string reason)

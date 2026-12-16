@@ -51,15 +51,8 @@ internal static class AuthServiceExtensions
         services.AddHostedService<RateLimitPurgeService>();
         services.AddSingleton<AuditWriter>();
 
-        // ---- 方式 1: Pleasanter のログイン（cookie の転送による本人確認。HttpClient は cookie を覚えない・転送を追わない） ----
-        services.AddSingleton<IPleasanterApiConnectionSource, NoApiKeyConnectionSource>();
-        services.AddPleasanterSessionVerifier(new PleasanterSessionVerifierSettings
-        {
-            SessionProbeKey = "VehicleVision.SiteTreeViewer.SsoProbe",
-            BaseUrlSettingName = "(not used: this app holds no Pleasanter API key)",
-            ApiKeySettingName = "(not used: this app holds no Pleasanter API key)",
-            LoggerCategory = "VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth.PleasanterSessionVerifier",
-        });
+        // ---- 方式 1: Pleasanter のログイン（SessionLink が、cookie の転送で本人を確かめる。cookie は覚えない・転送を追わない） ----
+        services.AddSingleton<IPleasanterIdentityVerifier>(_ => new SessionLinkIdentityVerifier(settings.Pleasanter));
         services.AddSingleton<PleasanterSignIn>();
 
         // ---- 方式 2: アプリ専用の管理者アカウント（パスワード・TOTP・復旧コード・招待・パスキー） ----
@@ -88,13 +81,6 @@ internal static class AuthServiceExtensions
 
     /// <summary>認証用の保存先の接続情報。</summary>
     public sealed record AuthDatabaseInfo(DatabaseProvider Provider, string ConnectionString);
-}
-
-/// <summary>本アプリは Pleasanter の API キーを持たない（読み取りは DB 接続だけ）。利用者の API 利用が禁止された Pleasanter では、本人を読めずに拒否する。</summary>
-internal sealed class NoApiKeyConnectionSource : IPleasanterApiConnectionSource
-{
-    public Task<PleasanterApiConnectionSettings> GetAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(new PleasanterApiConnectionSettings(null, null));
 }
 
 /// <summary>Core.Web の <c>SecretProtector</c>（AES-GCM。文脈に束縛）を、Core.Data の窓口に合わせる。</summary>

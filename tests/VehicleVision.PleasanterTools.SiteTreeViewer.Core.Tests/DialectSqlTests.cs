@@ -71,7 +71,7 @@ public sealed class DialectSqlTests
     public void どの方言でも_全SQLはSELECTだけで_検査を通り_引用の取り残しがない(DatabaseProvider provider)
     {
         var sql = Sql(provider, "a", 1);
-        string[] all = [sql.Probe, sql.Sites, sql.Inheritances, sql.SitePermissions, sql.Depts, sql.Groups, sql.Users, sql.UserAdmin, sql.GroupMembers, sql.GroupChildren, sql.Tenants, sql.LinkCandidates, sql.DeletedSites];
+        string[] all = [sql.Probe, sql.Sites, sql.Inheritances, sql.SitePermissions, sql.Depts, sql.Groups, sql.Users, sql.GroupMembers, sql.GroupChildren, sql.Tenants, sql.LinkCandidates, sql.DeletedSites];
         Assert.All(all, s =>
         {
             ReadOnlyGuard.EnsureSelectOnly(s);
