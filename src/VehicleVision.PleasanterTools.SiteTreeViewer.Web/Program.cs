@@ -1,5 +1,6 @@
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Inspection;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Views;
@@ -234,6 +235,10 @@ api.MapGet("/layers/{id}", async (string id, HttpRequest request, LayerRegistry 
 
 api.MapGet("/links", async (IPleasanterReader reader, CancellationToken ct) =>
     await LinkInspector.InspectAsync(reader, ct).ConfigureAwait(false));
+
+// 点検ビュー（権限の異常とリンク切れ）。読み取りだけ。認証が有効なら、/api の関門の対象
+api.MapGet("/inspection", async (IPleasanterReader reader, CancellationToken ct) =>
+    await SiteInspector.InspectAsync(reader, ct).ConfigureAwait(false));
 
 api.MapFallback(() => Results.NotFound(new { error = "Not found." }));
 
