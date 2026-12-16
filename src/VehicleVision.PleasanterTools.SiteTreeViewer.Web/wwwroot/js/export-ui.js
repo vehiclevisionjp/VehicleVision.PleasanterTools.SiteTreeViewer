@@ -3,6 +3,8 @@
 import { layoutTree } from './lib/tree-layout.mjs';
 import { getLayerUi } from './lib/layers.mjs';
 import { buildTreeSvg, PALETTE_KEYS, esc } from './lib/export-svg.mjs';
+import { buildErSvg, OPTIONAL_PALETTE_KEYS } from './lib/export-er.mjs';
+import { ER_LEGEND } from './lib/er-render.mjs';
 import { resolveScope, scopeLabel } from './lib/export-scope.mjs';
 import { buildCsv, buildJson, stringifyJson, CSV_BOM } from './lib/export-list.mjs';
 import * as inspectionExport from './lib/export-inspection.mjs';
@@ -19,12 +21,13 @@ let ctx = null;
 let dialog = null;
 
 /**
- * @param {{state:object,node:object,typeInfo:(t:string)=>{icon:string,label:string},getJson:(path:string)=>Promise<any>}} options
- *   state: app.js の状態（読むだけ）。node: カードの大きさと間隔。getJson: 401 でログイン画面へ戻す取得
+ * @param {{state:object,node:object,typeInfo:(t:string)=>{icon:string,label:string},getJson:(path:string)=>Promise<any>,er:{exportContext:()=>object|null}}} options
+ *   state: app.js の状態（読むだけ）。node: カードの大きさと間隔。getJson: 401 でログイン画面へ戻す取得。er: ER ビューの、描いている図
  */
 export function initExport(options) {
   ctx = options;
   document.getElementById('export-open')?.addEventListener('click', openDialog);
+  document.getElementById('er-export-open')?.addEventListener('click', openDialog);
 }
 
 const $ = (id) => document.getElementById(id);
@@ -61,7 +64,7 @@ function ensureDialog() {
     <div class="vv-dialog-head"><h2 id="export-title"><span class="material-symbols-rounded" aria-hidden="true" style="vertical-align:middle">download</span> 書き出し</h2></div>
     <div class="vv-dialog-body">
       <fieldset class="vv-fieldset" id="export-scope"><legend><span class="material-symbols-rounded" aria-hidden="true">filter_center_focus</span> 範囲</legend></fieldset>
-      <fieldset class="vv-fieldset"><legend><span class="material-symbols-rounded" aria-hidden="true">image</span> ツリー（画像）</legend>
+      <fieldset class="vv-fieldset" id="export-image-set"><legend><span class="material-symbols-rounded" aria-hidden="true">image</span> <span id="export-image-title">ツリー（画像）</span></legend>
         <div class="stv-export-row">
           <span class="stv-export-label"><span class="material-symbols-rounded" aria-hidden="true">palette</span> 配色</span>
           <div class="vv-segmented" role="group" aria-label="画像の配色">
@@ -80,14 +83,14 @@ function ensureDialog() {
           <button type="button" class="vv-btn vv-btn-primary" data-export="png"><span class="material-symbols-rounded" aria-hidden="true">photo</span> PNG</button>
         </div>
       </fieldset>
-      <fieldset class="vv-fieldset"><legend><span class="material-symbols-rounded" aria-hidden="true">table_view</span> 一覧（サイトごとの承継元・権限の中身）</legend>
+      <fieldset class="vv-fieldset" id="export-list-set"><legend><span class="material-symbols-rounded" aria-hidden="true">table_view</span> 一覧（サイトごとの承継元・権限の中身）</legend>
         <div class="stv-export-row">
           <button type="button" class="vv-btn vv-btn-primary" data-export="csv"><span class="material-symbols-rounded" aria-hidden="true">csv</span> CSV</button>
           <button type="button" class="vv-btn vv-btn-primary" data-export="json"><span class="material-symbols-rounded" aria-hidden="true">data_object</span> JSON</button>
         </div>
         <p class="stv-note"><span class="material-symbols-rounded" aria-hidden="true">info</span> CSV は UTF-8（BOM つき）・カンマ区切り・改行 CRLF。Excel でそのまま開けます。接続文字列・認証情報は含みません。</p>
       </fieldset>
-      <fieldset class="vv-fieldset"><legend><span class="material-symbols-rounded" aria-hidden="true">rule</span> 点検の結果（権限の異常・リンク切れ。範囲のサイトの所見だけ）</legend>
+      <fieldset class="vv-fieldset" id="export-inspection-set"><legend><span class="material-symbols-rounded" aria-hidden="true">rule</span> 点検の結果（権限の異常・リンク切れ。範囲のサイトの所見だけ）</legend>
         <div class="stv-export-row">
           <button type="button" class="vv-btn vv-btn-primary" data-export="inspection-csv"><span class="material-symbols-rounded" aria-hidden="true">csv</span> CSV</button>
           <button type="button" class="vv-btn vv-btn-primary" data-export="inspection-json"><span class="material-symbols-rounded" aria-hidden="true">data_object</span> JSON</button>
@@ -101,8 +104,23 @@ function ensureDialog() {
   $('export-close').addEventListener('click', () => dialog.close());
 }
 
+const inEr = () => ctx.state.view === 'er';
+
 function openDialog() {
   ensureDialog();
+  // ER ビューでは、いま描いている図の画像（SVG・PNG）だけ。範囲は画面の範囲（一覧・点検の書き出しはツリーのもの）
+  const er = inEr();
+  for (const id of ['export-scope', 'export-list-set', 'export-inspection-set']) {
+    $(id).hidden = er;
+  }
+  $('export-image-title').textContent = er ? 'ER 図（画像。いま表示している範囲）' : 'ツリー（画像）';
+  if (er) {
+    setMessage(ctx.er.exportContext() ? '' : '図を描いてから書き出してください（箱が多いときは、範囲を絞るか「それでも描く」を選びます）', true);
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    return;
+  }
   const c = scopeContext();
   const previous = selectedScope();
   const fieldset = $('export-scope');
@@ -152,8 +170,31 @@ async function onClick(event) {
   }
 }
 
+async function runEr(format, now) {
+  const figure = ctx.er.exportContext();
+  if (!figure) {
+    throw new Error('図を描いてから書き出してください');
+  }
+  if (format !== 'svg' && format !== 'png') {
+    throw new Error('ER 図は、SVG と PNG だけです');
+  }
+  const { svg, width, height } = buildErImage(figure, now);
+  if (format === 'svg') {
+    download(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), exportFileName('er', 'svg', now));
+    setMessage(`ER 図の SVG を書き出しました（箱 ${figure.model.boxCount} 個・${width} × ${height}）`);
+    return;
+  }
+  const fit = fitPngScale(width, height, Number($('export-scale').value));
+  download(await rasterize(svg, fit), exportFileName('er', 'png', now));
+  setMessage(`ER 図の PNG を書き出しました（箱 ${figure.model.boxCount} 個・${fit.width} × ${fit.height}${fit.reduced ? `。大きいため倍率を ${fit.scale}× に下げました` : ''}）`);
+}
+
 async function run(format) {
   const now = new Date();
+  if (inEr()) {
+    await runEr(format, now);
+    return;
+  }
   const scope = selectedScope();
   const c = scopeContext();
   const resolved = resolveScope(ctx.state.tree, ctx.state.collapsed, scope, c);
@@ -209,7 +250,7 @@ function readPalette(theme) {
   (theme === 'same' ? document.documentElement : document.body).appendChild(probe);
   const style = getComputedStyle(probe);
   const palette = {};
-  for (const key of PALETTE_KEYS) {
+  for (const key of [...PALETTE_KEYS, ...OPTIONAL_PALETTE_KEYS]) {
     palette[key] = style.getPropertyValue(key).trim();
   }
   probe.remove();
@@ -251,6 +292,25 @@ function buildImage(resolved, scope, c, now) {
     caption: `${label}（${resolved.siteIds.length} 件）　書き出し ${stamp}`,
     legend: $('export-legend').checked ? legendFor(palette) : [],
     title: 'サイトツリー',
+  });
+}
+
+function buildErImage(figure, now) {
+  const s = ctx.state;
+  const theme = dialog.querySelector('[data-export-theme][aria-pressed="true"]')?.dataset.exportTheme ?? 'same';
+  const palette = readPalette(theme);
+  const stamp = isoLocal(now).replace('T', ' ').slice(0, 19);
+  const legend = [{ title: 'ER 図', items: ER_LEGEND.map((x) => ({ icon: x.icon, text: x.text })) }, ...($('export-legend').checked ? legendFor(palette) : [])];
+  return buildErSvg({
+    layout: figure.layout,
+    model: figure.model,
+    marks: s.marks,
+    groupColors: s.groupColor,
+    palette,
+    typeInfo: ctx.typeInfo,
+    caption: `ER 図・${figure.scopeLabel}（箱 ${figure.model.boxCount} 個）　書き出し ${stamp}`,
+    legend: $('export-legend').checked ? legend : [],
+    title: 'ER 図',
   });
 }
 

@@ -53,7 +53,7 @@ export function iconSvg(name, x, y, size, fill) {
   return `<path transform="translate(${num(x)} ${num(y + size)}) scale(${num(size / 960)})" fill="${fill}" d="${d}"/>`;
 }
 
-function requireColors(palette) {
+export function requireColors(palette) {
   const missing = PALETTE_KEYS.filter((k) => !parseHex(palette?.[k] ?? ''));
   if (missing.length > 0) {
     throw new Error(`palette is missing: ${missing.join(', ')}`);
@@ -208,7 +208,7 @@ function cardSvg(n, m, { c, groupColor, typeInfo, dim }) {
 }
 
 /** 先頭の帯（範囲・日時の 1 行と、凡例）。高さと、必要な最小の幅を返す。 */
-function headerSvg(p, c, col, pad) {
+export function headerSvg(p, c, col, pad) {
   const legend = p.legend ?? [];
   if (!p.caption && legend.length === 0) {
     return { svg: '', height: 0, minWidth: 0 };
