@@ -685,8 +685,16 @@ async function showSession() {
     $('session').hidden = false;
     $('account').hidden = !me.account;
     $('logout').addEventListener('click', async () => {
-      await fetch('auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      location.replace('login/');
+      const response = await fetch('auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      let to = 'login/';
+      if (response.status === 200) {
+        // SAML で入った人は、IdP へも単一ログアウトを頼む（IdP が戻してくる先はログイン画面）
+        const body = await response.json().catch(() => ({}));
+        if (typeof body.redirect === 'string') {
+          to = body.redirect;
+        }
+      }
+      location.replace(to);
     });
   } catch {
     /* 表示だけの補助 */

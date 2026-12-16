@@ -16,6 +16,7 @@ internal static class AuthPipeline
         path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase)
         || path.Equals("/auth/methods", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/auth/pleasanter", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/auth/saml", StringComparison.OrdinalIgnoreCase)
         || path.Equals("/auth/logout", StringComparison.OrdinalIgnoreCase)
         || IsPasswordAnonymousPath(path)
         || PathBaseMiddlewareProbe(path);

@@ -9,6 +9,10 @@ import { getAssertion, passkeysSupported } from './webauthn.js';
     'not-logged-in': 'Pleasanter にログインしていません。先に Pleasanter にログインしてください。',
     forbidden: 'このアカウントでは使えません。テナント管理者のアカウントでログインしてください。',
     unavailable: 'ログインを確認できませんでした。しばらくしてからもう一度お試しください。',
+    'saml-invalid': 'SAML のログインを確認できませんでした。もう一度お試しください。続く場合は管理者に連絡してください。',
+    'saml-unknown-user': 'このアカウントは、本アプリの利用者として登録されていません。管理者に登録を依頼してください。',
+    'saml-disabled': 'このアカウントは無効になっています。',
+    'saml-forbidden': 'このアカウントでは、いまはログインできません。管理者に連絡してください。',
   };
   const apiErrors = {
     'invalid-credentials': 'ログイン ID・パスワード・コードのいずれかが違います（失敗が続くと、しばらく入れなくなります）。',
@@ -288,10 +292,9 @@ import { getAssertion, passkeysSupported } from './webauthn.js';
     document.getElementById('wait').hidden = true;
   }
 
-
-  // 戻り先が使える構成で、Pleasanter だけが有効なら、そのまま Pleasanter のログインへ進む（エラーで戻ったときは止まる）
+  // 戻り先が使える構成で、Pleasanter か SAML のどちらか 1 つだけが有効なら、そのままそのログインへ進む（エラーで戻ったときは止まる。ID・パスワードとパスキーは画面で入力するので進まない）
   const only = info.methods.length === 1 ? info.methods[0] : null;
-  if (only && only.id === 'pleasanter' && only.returnSupported && !error) {
+  if (only && (only.id === 'pleasanter' || only.id === 'saml') && only.returnSupported && !error) {
     location.replace('../' + withNext(only.startPath));
   }
 })();

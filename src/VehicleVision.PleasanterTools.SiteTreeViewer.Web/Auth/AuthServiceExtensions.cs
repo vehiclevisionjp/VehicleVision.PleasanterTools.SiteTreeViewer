@@ -80,6 +80,9 @@ internal static class AuthServiceExtensions
             }
         }
 
+        // ---- 方式 3: SAML（SP）。有効なときだけ使う ----
+        services.AddSingleton<SamlSignIn>();
+
         return services;
     }
 

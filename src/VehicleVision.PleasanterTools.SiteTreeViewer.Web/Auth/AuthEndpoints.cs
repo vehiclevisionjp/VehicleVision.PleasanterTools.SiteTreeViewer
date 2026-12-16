@@ -24,10 +24,19 @@ internal static class AuthEndpoints
         });
 
         // 利用者の名前と入った方式（画面の右上に出す）。認証が無効なら、そのことだけ返す
-        auth.MapGet("/me", (HttpContext http) =>
-            AuthItems.Get(http) is { } me
-                ? Results.Ok(new { enabled = true, loginId = me.LoginId, via = me.Via, account = settings.Password.Enabled })
-                : Results.Ok(new { enabled = false }));
+        auth.MapGet("/me", async (HttpContext http, IAdminSessionStore sessions, CancellationToken ct) =>
+        {
+            if (AuthItems.Get(http) is not { } me)
+            {
+                return Results.Ok(new { enabled = false });
+            }
+
+            // SAML で入ったかは、鍵があるかで分かる（セッションの印は Pleasanter か否かだけ）
+            var via = me.Via == SessionVia.Password && await sessions.GetSamlKeysAsync(me.SessionId, ct).ConfigureAwait(false) is not null
+                ? SessionVia.Saml
+                : me.Via;
+            return Results.Ok(new { enabled = true, loginId = me.LoginId, via, account = settings.Password.Enabled });
+        });
 
         auth.MapPost("/logout", async (HttpContext http, IAdminSessionStore sessions, AuditWriter audit, CancellationToken ct) =>
         {
@@ -36,8 +45,12 @@ internal static class AuthEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
+            SamlSessionKeys? samlKeys = null;
             if (SessionCookies.Read(http) is { } sessionId)
             {
+                samlKeys = settings.Saml.SingleLogoutEnabled
+                    ? await sessions.GetSamlKeysAsync(sessionId, ct).ConfigureAwait(false)
+                    : null;
                 await sessions.DeleteAsync(sessionId, ct).ConfigureAwait(false);
                 await audit.WriteAsync(http, AuditActions.SignOut, true).ConfigureAwait(false);
             }
@@ -55,12 +68,26 @@ internal static class AuthEndpoints
 
             SessionCookies.Clear(http, settings);
             http.Response.Headers.CacheControl = "no-store";
+
+            // SAML で入り、IdP が単一ログアウトを持つなら、IdP へも頼む（先に本アプリのセッションは捨て済み）。
+            // POST で受けるので、他サイトからの GET でログアウトさせられない
+            if (samlKeys is not null
+                && http.RequestServices.GetRequiredService<SamlSignIn>().StartLogout(http, samlKeys) is { } idpUrl)
+            {
+                return Results.Ok(new { redirect = idpUrl });
+            }
+
             return Results.NoContent();
         });
 
         if (settings.Password.Enabled)
         {
             app.MapPasswordAuth(settings);
+        }
+
+        if (settings.Saml.Enabled)
+        {
+            MapSaml(auth, settings);
         }
 
         if (!settings.Pleasanter.Enabled)
@@ -127,6 +154,39 @@ internal static class AuthEndpoints
         }).RequireSharedRateLimit(CheckPolicy, CheckLimit * 3, CheckWindow);
     }
 
+    /// <summary>SAML の入口。メタデータ・ログイン開始・ACS・単一ログアウト。</summary>
+    private static void MapSaml(RouteGroupBuilder auth, AuthSettings settings)
+    {
+        var saml = auth.MapGroup("/saml");
+
+        // SP のメタデータ（IdP へ渡す）
+        saml.MapGet("/metadata", (SamlSignIn signIn) => Results.Content(signIn.MetadataXml(), "application/samlmetadata+xml"));
+
+        // ログインの開始: IdP へ AuthnRequest を渡す（リダイレクト結合）。戻り先は本アプリの中のパスだけ
+        saml.MapGet("/start", (HttpContext http, SamlSignIn signIn, string? next) => Results.Redirect(signIn.StartLogin(http, next)))
+            .RequireSharedRateLimit(CheckPolicy, CheckLimit, CheckWindow);
+
+        // IdP からの応答（他サイトからの POST。CSRF は、相関 cookie と InResponseTo で防ぐ）
+        saml.MapPost("/acs", async (HttpContext http, SamlSignIn signIn, CancellationToken ct) =>
+        {
+            var result = await signIn.CompleteAsync(http, ct).ConfigureAwait(false);
+            var pathBase = http.Request.PathBase.Value ?? string.Empty;
+            http.Response.Headers.CacheControl = "no-store";
+            return result.Succeeded
+                ? Results.Redirect(pathBase + result.Next)
+                : Results.Redirect($"{pathBase}/login/?error=saml-{result.Error}");
+        }).RequireSharedRateLimit(CheckPolicy, CheckLimit, CheckWindow);
+
+        if (settings.Saml.SingleLogoutEnabled)
+        {
+            // IdP からの単一ログアウトの要求と、こちらが頼んだ要求への応答
+            Delegate slo = async (HttpContext http, SamlSignIn signIn, CancellationToken ct) =>
+                Results.Redirect(await signIn.HandleSloAsync(http, ct).ConfigureAwait(false));
+            saml.MapGet("/slo", slo).RequireSharedRateLimit(CheckPolicy, CheckLimit, CheckWindow);
+            saml.MapPost("/slo", slo).RequireSharedRateLimit(CheckPolicy, CheckLimit, CheckWindow);
+        }
+    }
+
     /// <summary>Pleasanter から本アプリへ戻れるか。ログインの URL が同じホストのパス、または公開 URL と同じオリジンのとき。</summary>
     internal static bool ReturnSupported(AuthSettings settings)
     {
@@ -161,6 +221,15 @@ internal static class AuthEndpoints
             {
                 methods.Add(new AuthMethodInfo("passkey", "パスキーでログイン", "auth/password/login/passkey/begin", ReturnSupported: true));
             }
+        }
+
+        if (settings.Enabled && settings.Saml.Enabled)
+        {
+            methods.Add(new AuthMethodInfo(
+                "saml",
+                string.IsNullOrWhiteSpace(settings.Saml.ButtonLabel) ? "SAML でログイン" : settings.Saml.ButtonLabel,
+                "auth/saml/start",
+                true));
         }
 
         return methods;
