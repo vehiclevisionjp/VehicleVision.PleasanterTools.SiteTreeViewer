@@ -12,6 +12,10 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Web.Tenants;
 internal static class TenantScope
 {
     private const string ReaderKey = "SiteTreeViewer.TenantReader";
+    private const string TenantKey = "SiteTreeViewer.TenantId";
+
+    /// <summary>この要求で決まったテナント（<see cref="UseTenantScope"/> の後）。絞らないなら <c>null</c>。</summary>
+    internal static int? TenantIdOf(HttpContext http) => http.Items[TenantKey] as int?;
 
     /// <summary>切り替えの指定（<c>tenantId</c> クエリ）。</summary>
     public const string QueryName = "tenantId";
@@ -22,6 +26,8 @@ internal static class TenantScope
         services.AddHttpContextAccessor();
         services.AddScoped<IPleasanterReader>(sp => Current(sp));
         services.AddScoped<IPleasanterAccessReader>(sp => Current(sp));
+        // 操作用の利用者の API キーの読み取り（書き込みが有効なときだけ使う。読むのは Users.ApiKey の 1 行 1 列。ReadOnlyGuard の唯一の例外）
+        services.AddScoped<IOperatorKeyReader>(sp => Current(sp));
         return services;
     }
 
@@ -65,6 +71,7 @@ internal static class TenantScope
             }
 
             http.Items[ReaderKey] = baseReader.ForTenant(choice.TenantId);
+            http.Items[TenantKey] = choice.TenantId;
             await next(http).ConfigureAwait(false);
         });
 

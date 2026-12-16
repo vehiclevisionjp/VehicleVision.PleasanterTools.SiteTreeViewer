@@ -60,6 +60,14 @@ internal sealed class PleasanterSql
         "SELECT [TenantId], [UserId], [LoginId], [Disabled], [TenantManager] FROM {Users} WHERE [UserId] = @userId {tenantAnd}",
         tenant: false);
 
+    /// <summary>
+    /// <b>読み取り専用の原則の唯一の例外</b>（Issue #33）。操作用の利用者 1 人の <c>Users.ApiKey</c> だけを引く。
+    /// 列は <c>ApiKey</c> のみ、行は <c>LoginId</c>（と設定したテナント）で 1 行に絞る。この形以外は <see cref="ReadOnlyGuard"/> が拒否する。
+    /// </summary>
+    public string OperatorApiKey => Select(
+        "SELECT [ApiKey] FROM {Users} WHERE [LoginId] = @loginId {tenantAnd}",
+        tenant: false);
+
     /// <summary><c>ChildGroup</c> は、入れ子の展開で作られた行か。<c>Admin</c>（グループの編集権限）は、サイトの権限に効かないので読まない。</summary>
     public string GroupMembers =>
         Select("SELECT [GroupId], [DeptId], [UserId], [ChildGroup] FROM {GroupMembers} ORDER BY [GroupId], [DeptId], [UserId], [ChildGroup]", tenant: false);

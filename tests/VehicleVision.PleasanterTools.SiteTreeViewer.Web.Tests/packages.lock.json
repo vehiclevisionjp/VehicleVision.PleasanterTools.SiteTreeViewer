@@ -806,6 +806,11 @@
         "resolved": "4.6.1",
         "contentHash": "+RJT4qaekpZ7DDLhf+LTjq+E48jieKiY9ulJ+BoxKmZblIJfIJT8Ufcaa/clQqnYvWs8jugfGSMu8ylS0caG0w=="
       },
+      "VehicleVision.PleasanterTools.Core.Contracts": {
+        "type": "Transitive",
+        "resolved": "0.3.0",
+        "contentHash": "aT4Wcu5MLXPrjABgYxouG554A62lCNAtu90Xq67zXBEZW/fsUMuYY+X26I8LNiz/RGyIlkymp4aKihPLudHaIQ=="
+      },
       "VehicleVision.PleasanterTools.Core.Data": {
         "type": "Transitive",
         "resolved": "0.6.1",
@@ -839,6 +844,14 @@
           "Fido2": "4.3.3",
           "Otp.NET": "1.4.1",
           "VehicleVision.PleasanterTools.Core.Security": "0.6.1"
+        }
+      },
+      "VehicleVision.PleasanterTools.DotNetClient": {
+        "type": "Transitive",
+        "resolved": "0.6.0",
+        "contentHash": "9gKryzLpQ1XUwxBQPya+v9rNnucPZiNeBZxalO1/XddFStUbba2r1PwhU2hOHegYw9frTGU/X1XP98IDGpVQtg==",
+        "dependencies": {
+          "VehicleVision.PleasanterTools.Core.Contracts": "0.3.0"
         }
       },
       "xunit.abstractions": {
@@ -893,7 +906,8 @@
       "vehiclevision.pleasantertools.sitetreeviewer.core": {
         "type": "Project",
         "dependencies": {
-          "VehicleVision.PleasanterTools.Core.Data": "[0.6.1, )"
+          "VehicleVision.PleasanterTools.Core.Data": "[0.6.1, )",
+          "VehicleVision.PleasanterTools.DotNetClient": "[0.6.0, )"
         }
       }
     }

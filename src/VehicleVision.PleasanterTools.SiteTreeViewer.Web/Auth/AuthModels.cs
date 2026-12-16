@@ -3,7 +3,7 @@ using VehicleVision.PleasanterTools.Core.Data;
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 
 /// <summary>ログインに成功した要求の持ち主。<see cref="HttpContext.Items"/> に載せる。</summary>
-internal sealed record SignedInAdmin(Guid UserId, string LoginId, string Via, string SessionId);
+internal sealed record SignedInAdmin(Guid UserId, string LoginId, string Via, string SessionId, string Role = "");
 
 /// <summary>ログイン画面へ出す方式 1 つ分。方式が増えても画面は変えない（有効なものだけを返す）。</summary>
 /// <param name="Id">方式の名前（<c>pleasanter</c>）。</param>
@@ -54,5 +54,11 @@ internal static class AuditActions
     public const string PasswordInvitationAccepted = "auth.password.invitation.accepted";
     public const string PasswordInvitationFailed = "auth.password.invitation.failed";
     public const string PasswordSessionRevoked = "auth.password.session.revoked";
+
+    /// <summary>書き込みの実行の結果（成功・Pleasanter に拒否された）。操作の種類・対象・変更前後は、詳細に入る。</summary>
+    public const string WriteExecuted = "write.executed";
+
+    /// <summary>書き込みの実行を、Pleasanter へ送る前に断った（確認の不一致・止める理由・資格情報なし・権限なし）。</summary>
+    public const string WriteRejected = "write.rejected";
 }
 
