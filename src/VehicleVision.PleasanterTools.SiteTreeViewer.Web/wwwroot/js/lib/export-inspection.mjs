@@ -10,8 +10,8 @@ export const SCHEMA = { name: 'sitetreeviewer.inspection', version: 1 };
 /** 理由の符号ごとの文言（点検ビューと同じ。Core の InspectionReasons の値）。 */
 export const REASON_LABEL = {
   Empty: '権限なし',
-  Missing: '存在しない',
-  Deleted: '削除済み',
+  Missing: '見つからない',
+  Deleted: 'ゴミ箱にある',
   ParentCycle: '親子の輪',
   InheritCycle: '承継元の輪',
   Disabled: '無効',

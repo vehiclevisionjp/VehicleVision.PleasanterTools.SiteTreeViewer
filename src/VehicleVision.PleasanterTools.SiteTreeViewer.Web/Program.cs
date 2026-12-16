@@ -251,8 +251,9 @@ if (writeOptions.Enabled)
     api.MapInheritPermission();
 }
 
+// サイトの一覧と、見つからない親（ゴミ箱にあるか、見つからないか）
 api.MapGet("/tree", async (IPleasanterReader reader, CancellationToken ct) =>
-    new { sites = await reader.GetSitesAsync(ct).ConfigureAwait(false) });
+    await VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash.SiteTreeData.LoadAsync(reader, ct).ConfigureAwait(false));
 
 api.MapGet("/users", async (IPleasanterReader reader, CancellationToken ct) =>
 {

@@ -83,12 +83,18 @@ internal sealed class PleasanterSql
         + "AND ([SiteSettings] LIKE '%\"Links\"%' OR [SiteSettings] LIKE '%![%' ESCAPE '!') {tenantAnd} ORDER BY [SiteId]",
         tenant: false);
 
-    /// <summary>削除済みサイトの検索。値の列の書き方は方言で違う。PostgreSQL は配列を <c>ANY</c> へ渡し、SQL Server・MySQL は Dapper が <c>IN (@ids1, @ids2, ...)</c> に展開する。</summary>
+    /// <summary>
+    /// ゴミ箱（<c>Sites_deleted</c>）にあるサイトの検索。指した ID だけを引き、列は判別と表示に要るものに限る
+    /// （<c>Updator</c> = 削除した利用者、<c>UpdatedTime</c> = 削除した時刻。本文・設定の JSON は読まない）。テナントで絞る。
+    /// 値の列の書き方は方言で違う。PostgreSQL は配列を <c>ANY</c> へ渡し、SQL Server・MySQL は Dapper が <c>IN (@ids1, @ids2, ...)</c> に展開する。
+    /// </summary>
     public string DeletedSites => Select(
-        _provider is DatabaseProvider.PostgreSql
-            ? "SELECT [SiteId] FROM {Sites_deleted} WHERE [SiteId] = ANY(@ids)" // Npgsql は配列をそのまま渡す（IN の展開は効かない）
-            : "SELECT [SiteId] FROM {Sites_deleted} WHERE [SiteId] IN @ids",
-        tenant: false);
+        "SELECT [SiteId], [ParentId], [Title], [ReferenceType], [Updator] AS [DeletedBy], [UpdatedTime] AS [DeletedTime] FROM {Sites_deleted} WHERE "
+        + (_provider is DatabaseProvider.PostgreSql
+            ? "[SiteId] = ANY(@ids)" // Npgsql は配列をそのまま渡す（IN の展開は効かない）
+            : "[SiteId] IN @ids")
+        + " {tenantAnd}",
+        tenant: false).TrimEnd();
 
     private string Table(string name) =>
         SqlDialect.Quote(_provider, _schema) + "." + SqlDialect.Quote(_provider, name);

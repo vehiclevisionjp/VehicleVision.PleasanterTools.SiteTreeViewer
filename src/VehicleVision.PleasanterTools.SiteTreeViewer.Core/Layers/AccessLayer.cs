@@ -1,4 +1,5 @@
 using System.Globalization;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 
@@ -43,7 +44,8 @@ public sealed class AccessLayer : ILayer
             await context.DeptsAsync(cancellationToken).ConfigureAwait(false),
             await context.GroupsAsync(cancellationToken).ConfigureAwait(false),
             await context.GroupMembersAsync(cancellationToken).ConfigureAwait(false));
-        return Build(sites, inheritances, rows, user, evaluator);
+        var gone = await GoneSites.LoadAsync(context.Reader, GoneSites.LostIds(sites, inheritances), cancellationToken, users).ConfigureAwait(false);
+        return Build(sites, inheritances, rows, user, evaluator, gone);
     }
 
     internal static LayerResult Build(
@@ -51,8 +53,10 @@ public sealed class AccessLayer : ILayer
         IReadOnlyList<SiteInheritance> inheritances,
         IReadOnlyList<PermissionRow> rows,
         UserInfo user,
-        AccessEvaluator evaluator)
+        AccessEvaluator evaluator,
+        GoneSites? gone = null)
     {
+        gone ??= GoneSites.None;
         var holderOf = inheritances.ToDictionary(i => i.SiteId, i => i.InheritPermission);
         var rowsByHolder = rows.ToLookup(r => r.ReferenceId);
         var siteIds = sites.Select(s => s.SiteId).ToHashSet();
@@ -66,8 +70,9 @@ public sealed class AccessLayer : ILayer
             var holder = holderOf.GetValueOrDefault(site.SiteId, site.SiteId);
             if (!siteIds.Contains(holder))
             {
-                nodes[site.SiteId] = new NodeMark { Corner = new CornerMark("unknown", "help", "承継元が見つからないため判定できない"), Dim = true };
-                details[site.SiteId] = [new DetailSection($"利用者のアクセス（{who}）", [new DetailItem("結果", "判定できない（承継元が見つからない）", "help")])];
+                var reason = gone.InTrash(holder) ? "承継元がゴミ箱にある" : "承継元が見つからない";
+                nodes[site.SiteId] = new NodeMark { Corner = new CornerMark("unknown", "help", $"{reason}ため判定できない"), Dim = true };
+                details[site.SiteId] = [new DetailSection($"利用者のアクセス（{who}）", [new DetailItem("結果", $"判定できない（{reason}）", "help")])];
                 continue;
             }
 

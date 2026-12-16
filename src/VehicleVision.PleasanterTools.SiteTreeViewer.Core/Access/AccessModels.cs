@@ -1,6 +1,8 @@
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
+
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Access;
 
-/// <summary>逆引きの入力。1 テナント分の、サイト・権限・利用者・組織・グループ。</summary>
+/// <summary>逆引きの入力。1 テナント分の、サイト・権限・利用者・組織・グループ。<paramref name="Gone"/> は、承継元が見つからないサイトの、ゴミ箱にあるかの区別（省略すると、すべて「見つからない」）。</summary>
 public sealed record AccessData(
     IReadOnlyList<SiteNode> Sites,
     IReadOnlyList<SiteInheritance> Inheritances,
@@ -9,7 +11,8 @@ public sealed record AccessData(
     IReadOnlyList<GroupInfo> Groups,
     IReadOnlyList<UserInfo> Users,
     IReadOnlyList<GroupMember> Members,
-    IReadOnlyList<GroupChild> GroupChildren);
+    IReadOnlyList<GroupChild> GroupChildren,
+    GoneSites? Gone = null);
 
 /// <summary>逆引きの対象。<paramref name="Type"/> は <c>user</c>・<c>dept</c>・<c>group</c>、<paramref name="Status"/> は <c>active</c>・<c>disabled</c>。</summary>
 public sealed record ReverseTarget(string Type, int Id, string Name, string Status, string? LoginId);

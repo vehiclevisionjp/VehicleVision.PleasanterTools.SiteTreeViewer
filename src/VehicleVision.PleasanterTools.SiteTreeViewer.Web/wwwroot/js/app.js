@@ -6,6 +6,7 @@ import { fitText } from './lib/text-fit.mjs';
 import { getLayerUi, mergeMarks } from './lib/layers.mjs';
 import { initExport } from './export-ui.js';
 import { renderInspection } from './lib/inspection.mjs';
+import { orphanParentItem, orphanSuffix } from './lib/gone.mjs';
 import { attachPanZoom } from './pan-zoom.js';
 import { initEr } from './er-ui.js';
 import { withTenant } from './lib/access.mjs';
@@ -97,7 +98,7 @@ async function boot() {
     renderViews(views);
     state.layerDefs = [...layers, DIFF_LAYER];
     renderLayerButtons();
-    state.tree = buildTree(tree.sites);
+    state.tree = buildTree(tree.sites, tree.gone);
     state.collapsed = defaultCollapsed(state.tree, 2);
     relayout();
     fit();
@@ -438,7 +439,7 @@ function render() {
 function cardSvg(p, m, isMatch) {
   const n = p.node;
   const info = n.virtual ? TYPE_INFO.Root : typeInfo(n.type);
-  const sub = m?.subLabels.length ? m.subLabels.join(' / ') : n.virtual ? `${n.children.length} 件の最上位サイト` : `${info.label}${n.orphan ? '・親が見つからない' : ''}`;
+  const sub = m?.subLabels.length ? m.subLabels.join(' / ') : n.virtual ? `${n.children.length} 件の最上位サイト` : `${info.label}${orphanSuffix(n)}`;
   const color = m?.group != null ? groupColorOf(m.group) : null;
   const classes = ['stv-card'];
   if (state.selected === n.id) {
@@ -516,7 +517,8 @@ function renderDetail() {
   if (parent && !parent.virtual) {
     base.push({ label: '親', value: parent.title, icon: 'north_west', siteId: parent.id });
   } else if (n.orphan) {
-    base.push({ label: '親', value: `見つからない（ID ${n.parentId}）`, icon: 'warning' });
+    // 親がツリーに無い。ゴミ箱にあるのか、見つからないのか（物理的に削除済み・存在しない）を分けて示す
+    base.push(orphanParentItem(n));
   }
   let html = `<h2>${esc(n.title)}</h2><div class="stv-sections"><section data-section="base"><h3>サイト</h3>${itemsHtml(base)}</section>`;
   if (!n.virtual) {
@@ -809,7 +811,7 @@ const snapshot = initSnapshot({
 // サイトの移動（#34）。書き込みが無効な環境では、何も出さない。移動の後は、ツリーと重ねたレイヤーを読み直す
 async function reloadTree(selectId) {
   const tree = await getJson('api/tree');
-  state.tree = buildTree(tree.sites);
+  state.tree = buildTree(tree.sites, tree.gone);
   state.collapsed = new Set([...state.collapsed].filter((id) => state.tree.nodes.has(id)));
   relayout();
   for (const entry of state.active) {

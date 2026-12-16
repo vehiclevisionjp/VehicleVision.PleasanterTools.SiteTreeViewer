@@ -35,7 +35,7 @@ test('すべて: サイトと線、自己参照、リンク切れの仮のサイ
   assert.deepEqual(broken.multiplicity, { source: 'N', target: '1' });
   const ghost = m.nodes.find((n) => n.key === 'm999');
   assert.equal(ghost.kind, 'missing');
-  assert.equal(ghost.title, '削除済み');
+  assert.equal(ghost.title, 'ゴミ箱のサイト');
   assert.equal(m.stats.broken, 1);
   assert.equal(m.stats.lookups, 1);
 });

@@ -8,8 +8,9 @@ const item = (kind, findings) => ({ kind, name: `項目 ${kind}`, shortName: kin
 const report = (items) => ({ items, summary: { sites: 12, links: 3, findings: 0 } });
 
 test('理由ごとに、アイコンと文言を返す。知らない理由も落ちない', () => {
-  assert.deepEqual(reasonView('Deleted'), { icon: 'delete', label: '削除済み', tone: 'warning' });
-  assert.equal(reasonView('Missing').icon, 'link_off');
+  assert.deepEqual(reasonView('Deleted'), { icon: 'delete', label: 'ゴミ箱にある', tone: 'warning' });
+  assert.equal(reasonView('Missing').icon, 'search_off');
+  assert.equal(reasonView('Missing').label, '見つからない');
   assert.equal(reasonView('Unreadable').label, '設定を読めない');
   assert.equal(reasonView('Whatever').label, 'Whatever');
 });
@@ -28,7 +29,7 @@ test('所見のある項目は、サイト名のボタン・ID・内容の表を
   assert.match(html, /存在しない/);
   assert.match(html, /data-open="9"/);
   assert.match(html, /<th scope="col">サイト名<\/th><th scope="col">ID<\/th><th scope="col">内容<\/th>/);
-  assert.match(html, /link_off/); // アイコンも付く（色だけに頼らない）
+  assert.match(html, /search_off/); // アイコンも付く（色だけに頼らない）
   assert.match(html, /見つかった問題 <strong>1<\/strong> 件/);
 });
 

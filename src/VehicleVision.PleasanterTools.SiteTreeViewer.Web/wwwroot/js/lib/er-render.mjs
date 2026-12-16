@@ -4,13 +4,16 @@
 // 文字の見た目は、クラス（er-title など）で決める。画面は sitetree.css、書き出しは <style>（export-er.mjs）が定義する。
 import { fitText } from './text-fit.mjs';
 import { ER_BOX } from './er-layout.mjs';
+import { missingInfo, missingLabel } from './er-model.mjs';
 
 /** ER 図の凡例（画面の HTML と、書き出しの先頭の帯で共通）。icon は Material Symbols の名前。 */
 export const ER_LEGEND = [
   { icon: 'arrow_right_alt', text: '矢印 ＝ リンク列（リンクを持つ側 → リンク先）。線に列名' },
   { icon: 'tag', text: 'N・1 ＝ 多重度（リンクを持つ側が N、リンク先が 1）' },
   { icon: 'manage_search', text: 'ルックアップ ＝ リンク先の列の値を入れる（線の 2 行目と、サイトの中の「←」の行）' },
-  { icon: 'link_off', text: '赤の破線と ✕ ＝ リンク切れ（リンク先が存在しない・削除済み）' },
+  { icon: 'link_off', text: '赤の破線と ✕ ＝ リンク切れ（リンク先がゴミ箱にある、または見つからない）' },
+  { icon: 'delete', text: 'ゴミ箱の印 ＝ リンク先がゴミ箱にある（Pleasanter のゴミ箱から戻せる）' },
+  { icon: 'search_off', text: '虫めがねの印 ＝ リンク先が見つからない（物理的に削除済み、または存在しない）' },
   { icon: 'open_in_new', text: '淡い破線のサイト ＝ 範囲の外のサイト' },
 ];
 
@@ -111,12 +114,12 @@ function boxSvg(p, ctx, m, style, groupColor) {
   const n = p.node;
   const kind = n.kind;
   const selected = ctx.selected === p.key;
-  const info = kind === 'missing' ? { icon: 'link_off', label: 'リンク先なし' } : typeInfo(n.type);
+  const info = kind === 'missing' ? missingInfo(n.reason) : typeInfo(n.type);
   const group = m?.group != null ? groupColor(m.group) : null;
   const subs = m?.subLabels?.length ? m.subLabels.join(' / ') : null;
-  const title = kind === 'missing' ? `${n.title}のサイト` : n.title;
+  const title = n.title;
   const sub = subs
-    ?? (kind === 'missing' ? `ID ${n.id}` : n.unreadable ? `ID ${n.id}・設定を読めない` : kind === 'external' ? `範囲外・${info.label}・ID ${n.id}` : `${info.label}・ID ${n.id}`);
+    ?? (kind === 'missing' ? `${missingLabel(n.reason)}・ID ${n.id}` : n.unreadable ? `ID ${n.id}・設定を読めない` : kind === 'external' ? `範囲外・${info.label}・ID ${n.id}` : `${info.label}・ID ${n.id}`);
 
   let stroke = group ?? ink.borderStrong;
   let sw = group ? 2.5 : 1.5;
@@ -184,7 +187,7 @@ function boxSvg(p, ctx, m, style, groupColor) {
   } else if (n.unreadable) {
     out += `<g><title>${esc(`設定を読めない: ${n.unreadable}`)}</title><circle cx="${p.w - 6}" cy="6" r="12" ${style({ fill: ink.warning ?? ink.muted })}/>${icon('warning', p.w - 6 - 7.5, 6 - 7.5, 15, ink.onFill)}</g>`;
   } else if (kind === 'missing') {
-    out += `<g><title>リンク切れ</title><circle cx="${p.w - 6}" cy="6" r="12" ${style({ fill: ink.danger })}/>${icon('close', p.w - 6 - 7.5, 6 - 7.5, 15, ink.onFill)}</g>`;
+    out += `<g><title>${esc(`リンク切れ（${missingLabel(n.reason)}）`)}</title><circle cx="${p.w - 6}" cy="6" r="12" ${style({ fill: ink.danger })}/>${icon('close', p.w - 6 - 7.5, 6 - 7.5, 15, ink.onFill)}</g>`;
   }
   if (mode === 'screen' && kind !== 'missing') {
     out += `<g class="er-tree-btn" data-er-tree="${n.id}" role="button" tabindex="0" aria-label="${esc(`${n.title}をツリーで見る`)}" transform="translate(${p.w - 20} ${p.h})"><title>ツリーで見る</title><circle r="12" ${style({ fill: ink.surface, stroke: ink.borderStrong, sw: 1.5 })}/>${icon('account_tree', -7, -7, 14, ink.primaryText)}</g>`;

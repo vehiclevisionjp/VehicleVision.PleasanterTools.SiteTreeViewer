@@ -119,7 +119,7 @@ public sealed class LinkExtractorTests
             new ErRelation(2, "ClassC", 999, "ChoicesText", []),
             new ErRelation(2, "ClassD", 1, "ChoicesText", []),
         };
-        var report = LinkInspector.Build(sites, candidates, relations, [], new HashSet<long> { 16 });
+        var report = LinkInspector.Build(sites, candidates, relations, [], VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash.GoneSites.FromIds([16]));
 
         Assert.Equal(["Deleted", "Missing"], report.Broken.Select(b => b.Reason));
         Assert.Equal([16L, 999L], report.Broken.Select(b => b.TargetSiteId));

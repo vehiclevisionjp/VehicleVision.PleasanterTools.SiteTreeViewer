@@ -1,3 +1,5 @@
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
+
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 
 /// <summary>
@@ -24,11 +26,14 @@ public sealed class InheritanceLayer : ILayer
         ArgumentNullException.ThrowIfNull(context);
         var sites = await context.SitesAsync(cancellationToken).ConfigureAwait(false);
         var inheritances = await context.InheritancesAsync(cancellationToken).ConfigureAwait(false);
-        return Build(sites, inheritances);
+        var gone = await GoneSites.LoadAsync(context.Reader, GoneSites.LostIds(sites, inheritances), cancellationToken).ConfigureAwait(false);
+        return Build(sites, inheritances, gone);
     }
 
-    internal static LayerResult Build(IReadOnlyList<SiteNode> sites, IReadOnlyList<SiteInheritance> inheritances)
+    /// <param name="gone">見つからない承継元が、ゴミ箱にあるか、見つからないか（省略すると、すべて「見つからない」）。</param>
+    internal static LayerResult Build(IReadOnlyList<SiteNode> sites, IReadOnlyList<SiteInheritance> inheritances, GoneSites? gone = null)
     {
+        gone ??= GoneSites.None;
         var byId = sites.ToDictionary(s => s.SiteId);
         var holderOf = inheritances.ToDictionary(i => i.SiteId, i => i.InheritPermission);
         long Holder(long id) => holderOf.GetValueOrDefault(id, id);
@@ -58,14 +63,14 @@ public sealed class InheritanceLayer : ILayer
             var parentHolder = parent is null ? (long?)null : Holder(parent.SiteId);
             var grouped = membersByHolder[holder].Count >= 2 && holderSite is not null;
 
-            nodes[site.SiteId] = Mark(site, own, holderSite, parent, parentHolder, holder, grouped);
-            details[site.SiteId] = Detail(site, own, holderSite, parent, parentHolder, holder, membersByHolder, byId, Holder);
+            nodes[site.SiteId] = Mark(site, own, holderSite, parent, parentHolder, holder, grouped, gone);
+            details[site.SiteId] = Detail(site, own, holderSite, parent, parentHolder, holder, membersByHolder, byId, Holder, gone);
         }
 
         return new LayerResult(LayerId, nodes, details, groups, []);
     }
 
-    private static NodeMark Mark(SiteNode site, bool own, SiteNode? holderSite, SiteNode? parent, long? parentHolder, long holder, bool grouped)
+    private static NodeMark Mark(SiteNode site, bool own, SiteNode? holderSite, SiteNode? parent, long? parentHolder, long holder, bool grouped, GoneSites gone)
     {
         var group = grouped ? holder.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
         if (own)
@@ -82,12 +87,14 @@ public sealed class InheritanceLayer : ILayer
 
         if (holderSite is null)
         {
+            // ゴミ箱にある（戻せる）と、見つからない（物理的に削除済み・存在しない）を、文言と記号で分ける
+            var inTrash = gone.InTrash(holder);
             return new NodeMark
             {
-                SubLabel = "承継元不明",
+                SubLabel = inTrash ? "承継元がゴミ箱" : "承継元不明",
                 Branch = "dotted",
-                BranchSymbol = "？",
-                BranchSymbolLabel = $"承継元（ID {holder}）が見つからない",
+                BranchSymbol = inTrash ? "✕" : "？",
+                BranchSymbolLabel = $"承継元（ID {holder}）が{gone.Status(holder)}",
             };
         }
 
@@ -111,7 +118,8 @@ public sealed class InheritanceLayer : ILayer
         long holder,
         Dictionary<long, List<long>> membersByHolder,
         Dictionary<long, SiteNode> byId,
-        Func<long, long> holderOf)
+        Func<long, long> holderOf,
+        GoneSites gone)
     {
         var state = new List<DetailItem>
         {
@@ -120,14 +128,19 @@ public sealed class InheritanceLayer : ILayer
 
         if (holderSite is null)
         {
-            state.Add(new DetailItem("承継元", $"見つからない（ID {holder}）", "warning"));
+            state.Add(new DetailItem("承継元", gone.Describe(holder), gone.InTrash(holder) ? "delete" : "search_off"));
         }
         else
         {
             state.Add(new DetailItem("承継元", own ? "自分自身" : holderSite.Title, "key", holder));
         }
 
-        if (parent is null)
+        if (parent is null && site.ParentId != 0)
+        {
+            // 親のサイトがツリーに無い（ゴミ箱にあるか、見つからない）。最上位とは別に示す
+            state.Add(new DetailItem("親との関係", $"親が{gone.Describe(site.ParentId)}", gone.InTrash(site.ParentId) ? "delete" : "search_off"));
+        }
+        else if (parent is null)
         {
             state.Add(new DetailItem("親との関係", "最上位のサイト", "account_tree"));
         }

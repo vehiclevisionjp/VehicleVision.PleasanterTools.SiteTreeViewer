@@ -4,6 +4,8 @@
 //       → 層内の y を近傍へ寄せる → 成分を行折り返しで敷き詰める → 線を結ぶ。
 // 限界: 層をまたぐ線に中継点は入れない（交差は重心法で減らすが、最小にはしない。またぐ層のサイトの上を通ることがある）。
 
+import { reasonLabel } from './gone.mjs';
+
 export const ER_BOX = Object.freeze({ w: 250, headerH: 46, rowH: 20, padB: 14, maxRows: 6, gapX: 210, gapY: 30, gapComp: 56 });
 
 /** サイトの高さ。行は maxRows まで（超えた分は「ほか N 行」の 1 行）。 */
@@ -358,7 +360,7 @@ function selfLoop(a) {
 /** 線の注記（列名と、ルックアップ・リンク切れの 2 行目）の位置。重ならないよう、下へずらす。 */
 function placeLabel(e, geo, placed) {
   const first = e.column;
-  const second = e.broken ? `リンク切れ（${e.reason === 'Deleted' ? '削除済み' : '存在しない'}）` : e.lookups.length > 0 ? lookupSummary(e.lookups) : null;
+  const second = e.broken ? `リンク切れ（${reasonLabel(e.reason)}）` : e.lookups.length > 0 ? lookupSummary(e.lookups) : null;
   const w = Math.min(190, Math.max(estimate(first, 11) + 22, second ? estimate(second, 10) * 1.1 + 34 : 0, 40));
   const h = second ? 34 : 20;
   let x = geo.mid.x;

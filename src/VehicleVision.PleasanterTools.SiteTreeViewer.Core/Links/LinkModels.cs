@@ -23,13 +23,20 @@ public sealed record ErRelation(
     public int LookupCount => Lookups.Count;
 }
 
-/// <summary>リンク先が存在しない（<c>Missing</c>）か、削除済み（<c>Deleted</c>）。</summary>
+/// <summary>
+/// リンク切れ。<paramref name="Reason"/> は、リンク先が<b>ゴミ箱にある</b>（<c>Deleted</c>。<c>Sites_deleted</c> にある）か、
+/// <b>見つからない</b>（<c>Missing</c>。物理的に削除済み、または存在しない）か。ゴミ箱にあるときだけ、
+/// リンク先の削除前のタイトル・削除した時刻・削除した利用者が入る（取れた範囲）。
+/// </summary>
 public sealed record BrokenLink(
     long SourceSiteId,
     string SourceTitle,
     string ColumnName,
     long TargetSiteId,
-    string Reason);
+    string Reason,
+    string? TargetTitle = null,
+    string? DeletedAt = null,
+    string? DeletedBy = null);
 
 /// <summary>設定の JSON を読めなかったサイト。</summary>
 public sealed record UnreadableSettings(long SiteId, string Title, string Reason);

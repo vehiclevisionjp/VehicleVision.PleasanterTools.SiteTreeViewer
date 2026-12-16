@@ -1,4 +1,5 @@
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Inspection;
 
@@ -17,8 +18,13 @@ public static class InspectionKinds
 public static class InspectionReasons
 {
     public const string Empty = "Empty";
+
+    /// <summary>見つからない（<c>Sites</c> にも <c>Sites_deleted</c> にもない。物理的に削除済み、または存在しない）。</summary>
     public const string Missing = "Missing";
+
+    /// <summary>ゴミ箱にある（<c>Sites_deleted</c> にある。ゴミ箱から戻せる）。符号は <c>Deleted</c> のまま。</summary>
     public const string Deleted = "Deleted";
+
     public const string ParentCycle = "ParentCycle";
     public const string InheritCycle = "InheritCycle";
     public const string Disabled = "Disabled";
@@ -50,5 +56,5 @@ public sealed record InspectionInput(
     IReadOnlyList<DeptInfo> Depts,
     IReadOnlyList<GroupInfo> Groups,
     IReadOnlyList<UserInfo> Users,
-    IReadOnlySet<long> DeletedSiteIds,
+    GoneSites Gone,
     LinkReport Links);

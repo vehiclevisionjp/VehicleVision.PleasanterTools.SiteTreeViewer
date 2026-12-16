@@ -6,6 +6,8 @@
 //  - サイトの種類 kind: table（範囲内のテーブルサイト）・external（範囲の外のサイト。淡く描く）・missing（リンク先が存在しない／削除済み）
 //  - 線の向きは、リンク列を持つ側（N）から、リンク先（1）。リンク列は、1 件の記録が 1 件の記録を指す。
 
+import { goneState, reasonLabel, reasonState } from './gone.mjs';
+
 export const ER_TABLE_TYPES = new Set(['Issues', 'Results']);
 
 /** サイトがこの数を超える範囲は、自動では描かず、絞り込みを案内する。 */
@@ -14,9 +16,15 @@ export const ER_LAZY_THRESHOLD = 150;
 /** 線 1 本の多重度（リンクを持つ側 N・リンク先 1）。 */
 export const ER_MULTIPLICITY = Object.freeze({ source: 'N', target: '1' });
 
-const MISSING_REASONS = { Deleted: '削除済み', Missing: '存在しない' };
+/** リンク先が見つからない理由の呼び方。Deleted = ゴミ箱にある、Missing = 見つからない（物理的に削除済み・存在しない）。 */
+export const missingLabel = (reason) => reasonLabel(reason);
 
-export const missingLabel = (reason) => MISSING_REASONS[reason] ?? MISSING_REASONS.Missing;
+/** リンク先のアイコンと種別の呼び方（ゴミ箱にある / 見つからない）。 */
+export const missingInfo = (reason) => ({ icon: goneState(reasonState(reason)).icon, label: reason === 'Deleted' ? 'ゴミ箱' : 'リンク先なし' });
+
+/** ゴミ箱にあるリンク先の、削除前のタイトルを使った名前。見つからないものは、名前が分からない。 */
+export const missingTitle = (reason, trashTitle) =>
+  reason === 'Deleted' ? (trashTitle ? `${trashTitle}（ゴミ箱）` : 'ゴミ箱のサイト') : '見つからないサイト';
 
 /** 存在しないサイトのキー（存在するサイトは String(siteId)）。 */
 export const missingKey = (siteId) => `m${siteId}`;
@@ -104,6 +112,7 @@ export function buildErModel({ tree, report, scope = { kind: 'all' }, includeExt
       lookups: (r.lookups ?? []).map((l) => ({ from: l.from, to: l.to, type: l.type ?? 'Value', overwrite: l.overwrite !== false })),
       broken: !targetExists,
       reason: !targetExists ? (b?.reason ?? 'Missing') : null,
+      gone: !targetExists && b?.reason === 'Deleted' ? { title: b.targetTitle ?? null, deletedAt: b.deletedAt ?? null, deletedBy: b.deletedBy ?? null } : null,
       self: String(r.sourceSiteId) === to,
       multiplicity: ER_MULTIPLICITY,
     });
@@ -126,7 +135,7 @@ export function buildErModel({ tree, report, scope = { kind: 'all' }, includeExt
       if (key.startsWith('m')) {
         if (!nodes.has(key)) {
           const id = Number(key.slice(1));
-          nodes.set(key, { key, id, title: missingLabel(e.reason), type: 'Missing', kind: 'missing', path: '', rows: [], outCount: 0, inCount: 0, unreadable: null, missing: true, reason: e.reason });
+          nodes.set(key, { key, id, title: missingTitle(e.reason, e.gone?.title), type: 'Missing', kind: 'missing', path: '', rows: [], outCount: 0, inCount: 0, unreadable: null, missing: true, reason: e.reason, gone: e.gone });
         }
         continue;
       }

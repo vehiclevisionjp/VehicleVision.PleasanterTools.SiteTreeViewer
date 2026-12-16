@@ -3,6 +3,7 @@ using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Inspection;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Tests;
 
@@ -36,7 +37,7 @@ public sealed class InspectionTests
     ];
 
     private static InspectionReport Run(
-        IReadOnlySet<long>? deleted = null, LinkReport? links = null, SiteNode[]? sites = null, SiteInheritance[]? inherit = null, PermissionRow[]? rows = null) =>
+        GoneSites? gone = null, LinkReport? links = null, SiteNode[]? sites = null, SiteInheritance[]? inherit = null, PermissionRow[]? rows = null) =>
         SiteInspector.Inspect(new InspectionInput(
             sites ?? Sites,
             inherit ?? Inherit,
@@ -44,7 +45,7 @@ public sealed class InspectionTests
             [new DeptInfo(1, "d1", "営業部", false), new DeptInfo(9, "d9", "旧部", true)],
             [new GroupInfo(3, "旧グループ", true)],
             [new UserInfo(1, "u1", "有効", 1, false), new UserInfo(2, "u2", "退職者", 1, true)],
-            deleted ?? new HashSet<long> { 51, 98 },
+            gone ?? GoneSites.FromIds([51, 98]),
             links ?? new LinkReport([], [], [], [])));
 
     private static IReadOnlyList<InspectionFinding> Of(InspectionReport r, string kind) => r.Items.Single(i => i.Kind == kind).Findings;
