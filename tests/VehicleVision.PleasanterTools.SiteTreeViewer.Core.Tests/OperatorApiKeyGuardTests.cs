@@ -75,7 +75,7 @@ public sealed class OperatorApiKeyGuardTests
     public void 例外は_ApiKey以外の列の選択を広げない_既存の読み取りは変わらず通る()
     {
         var sql = Sql(DatabaseProvider.PostgreSql, 1);
-        foreach (var text in new[] { sql.Sites, sql.Users, sql.UserAdmin, sql.SitePermissions, sql.Tenants, sql.Probe })
+        foreach (var text in new[] { sql.Sites, sql.Users, sql.SitePermissions, sql.Tenants, sql.Probe })
         {
             ReadOnlyGuard.EnsureSelectOnly(text);
         }

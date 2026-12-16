@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using System.Net;
 using System.Text;
 using VehicleVision.PleasanterTools.Core.Web;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Web.Tests;
@@ -123,7 +124,7 @@ public sealed class AuthFlowTests
     {
         using var app = new AppFixture();
         using var client = app.NewClient();
-        app.Verifier.Result = FakeVerifier.Admin(userId: 3, loginId: "stv-user");
+        app.Verifier.Result = FakeVerifier.Admin(userId: 3, loginId: "stv-user", tenantManager: false);
 
         var response = await client.GetAsync("/auth/pleasanter/callback");
 
@@ -131,30 +132,28 @@ public sealed class AuthFlowTests
         Assert.Null(AppFixture.SessionCookie(response));
     }
 
-    [Theory]
-    [InlineData(9, "stv-admin")]
-    [InlineData(2, "someone-else")]
-    public async Task Unknown_users_and_login_id_mismatches_are_refused(int userId, string loginId)
+    [Fact]
+    public async Task Only_a_confirmed_true_tenant_manager_flag_is_accepted()
     {
         using var app = new AppFixture();
         using var client = app.NewClient();
-        app.Verifier.Result = FakeVerifier.Admin(userId: userId, loginId: loginId);
 
-        var response = await client.GetAsync("/auth/pleasanter/callback");
+        // false も、応答に項目が無い（null）も、管理者ではない（安全側）
+        foreach (bool? flag in new bool?[] { false, null })
+        {
+            app.Verifier.Result = FakeVerifier.Admin(tenantManager: flag);
+            Assert.Equal("/login/?error=forbidden", (await client.GetAsync("/auth/pleasanter/callback")).Headers.Location!.OriginalString);
+        }
 
-        Assert.Equal("/login/?error=forbidden", response.Headers.Location!.OriginalString);
+        app.Verifier.Result = FakeVerifier.Admin();
+        Assert.NotNull(AppFixture.SessionCookie(await client.GetAsync("/auth/pleasanter/callback")));
     }
 
     [Fact]
-    public async Task Disabled_and_other_tenant_administrators_are_refused()
+    public async Task Other_tenant_administrators_are_refused()
     {
         using var app = new AppFixture();
         using var client = app.NewClient();
-        app.Lookup.Rows[2] = new(1, 2, "stv-admin", true, true);
-        app.Verifier.Result = FakeVerifier.Admin();
-        Assert.Equal("/login/?error=forbidden", (await client.GetAsync("/auth/pleasanter/callback")).Headers.Location!.OriginalString);
-
-        app.Lookup.Rows[2] = new(1, 2, "stv-admin", false, true);
         app.Verifier.Result = FakeVerifier.Admin(tenant: 2);
         Assert.Equal("/login/?error=forbidden", (await client.GetAsync("/auth/pleasanter/callback")).Headers.Location!.OriginalString);
     }
@@ -178,20 +177,42 @@ public sealed class AuthFlowTests
         using var app = new AppFixture();
         using var client = app.NewClient();
 
-        app.Verifier.Result = PleasanterSessionResult.Error("timeout");
+        app.Verifier.Result = PleasanterVerification.Error("timeout");
         var upstream = await client.GetAsync("/auth/pleasanter/callback");
         Assert.Equal("/login/?error=unavailable", upstream.Headers.Location!.OriginalString);
         Assert.Null(AppFixture.SessionCookie(upstream));
 
-        app.Verifier.Result = FakeVerifier.Admin();
-        app.Lookup.Throw = true;
-        var database = await client.GetAsync("/auth/pleasanter/callback");
-        Assert.Equal("/login/?error=unavailable", database.Headers.Location!.OriginalString);
-        Assert.Null(AppFixture.SessionCookie(database));
+        // API の利用禁止（403）などは、成功にしない
+        app.Verifier.Result = PleasanterVerification.Error("api-unavailable");
+        var forbiddenApi = await client.GetAsync("/auth/pleasanter/callback");
+        Assert.Equal("/login/?error=unavailable", forbiddenApi.Headers.Location!.OriginalString);
+        Assert.Null(AppFixture.SessionCookie(forbiddenApi));
+    }
 
-        app.Verifier.Result = new PleasanterSessionResult(PleasanterSessionStatus.NotAllowed, Reason: "not-in-group");
-        app.Lookup.Throw = false;
+    [Fact]
+    public async Task The_allowed_membership_is_checked_at_sign_in_and_at_revalidation_and_refused_on_any_doubt()
+    {
+        using var app = new AppFixture(new() { ["SITETREEVIEWER_PLEASANTERSSO_ALLOWEDGROUPIDS"] = "9" });
+        using var client = app.NewClient();
+        app.Verifier.Result = FakeVerifier.Admin();
+
+        app.Verifier.Membership = new(PleasanterMembershipStatus.Denied, "membership-not-allowed");
         Assert.Equal("/login/?error=forbidden", (await client.GetAsync("/auth/pleasanter/callback")).Headers.Location!.OriginalString);
+
+        // 所属を取れなかったときは、成功にしない
+        app.Verifier.Membership = new(PleasanterMembershipStatus.Unavailable, "membership-failed");
+        var unavailable = await client.GetAsync("/auth/pleasanter/callback");
+        Assert.Equal("/login/?error=unavailable", unavailable.Headers.Location!.OriginalString);
+        Assert.Null(AppFixture.SessionCookie(unavailable));
+
+        app.Verifier.Membership = new(PleasanterMembershipStatus.Allowed, "ok");
+        var cookie = await app.SignInAsync(client);
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(Get("/api/views", cookie))).StatusCode);
+
+        // 再検証で所属から外れたら、セッションを終える
+        app.Time.Advance(TimeSpan.FromMinutes(6));
+        app.Verifier.Membership = new(PleasanterMembershipStatus.Denied, "membership-not-allowed");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Get("/api/views", cookie))).StatusCode);
     }
 
     [Fact]
@@ -229,7 +250,7 @@ public sealed class AuthFlowTests
 
         // 管理者の印が外れた
         app.Time.Advance(TimeSpan.FromMinutes(6));
-        app.Lookup.Rows[2] = new(1, 2, "stv-admin", false, false);
+        app.Verifier.Result = FakeVerifier.Admin(tenantManager: null);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Get("/api/views", cookie))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Get("/api/views", cookie))).StatusCode);
     }
@@ -246,9 +267,9 @@ public sealed class AuthFlowTests
         app.Time.Advance(TimeSpan.FromMinutes(6));
         app.Verifier.Result = change switch
         {
-            "logout" => PleasanterSessionResult.Unauthenticated("http-401"),
+            "logout" => PleasanterVerification.Unauthenticated("not-logged-in"),
             "other-user" => FakeVerifier.Admin(userId: 1, loginId: "Administrator"),
-            _ => PleasanterSessionResult.Error("unreachable"),
+            _ => PleasanterVerification.Error("unreachable"),
         };
 
         var response = await client.SendAsync(Get("/api/views", cookie));
@@ -312,9 +333,10 @@ public sealed class AuthFlowTests
         app.Time.Advance(TimeSpan.FromMinutes(6));
         app.Verifier.Result = FakeVerifier.Admin();
 
-        await client.SendAsync(Get("/api/views", own + "; Pleasanter_SessionGuid=abc; other=1"));
+        await client.SendAsync(Get("/api/views", own + "; .AspNetCore.Cookies=abc; .AspNetCore.CookiesC1=def; Pleasanter_SessionGuid=ghi; other=1"));
 
-        Assert.Equal("Pleasanter_SessionGuid=abc", app.Verifier.LastCookieHeader);
+        // 認証クッキーと分割だけ。本アプリのクッキー・Pleasanter_SessionGuid・ほかは転送しない
+        Assert.Equal(".AspNetCore.Cookies=abc; .AspNetCore.CookiesC1=def", app.Verifier.LastCookieHeader);
     }
 
     [Fact]

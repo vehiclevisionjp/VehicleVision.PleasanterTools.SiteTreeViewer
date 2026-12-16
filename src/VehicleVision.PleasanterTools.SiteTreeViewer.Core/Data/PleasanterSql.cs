@@ -55,11 +55,6 @@ internal sealed class PleasanterSql
         "SELECT [UserId], [LoginId], [Name], [DeptId], [Disabled] FROM {Users} {tenant} ORDER BY [UserId]",
         tenant: true);
 
-    /// <summary>管理者の判定用。1 人分だけを引く。<b>パスワードやそのハッシュの列は選ばない。</b></summary>
-    public string UserAdmin => Select(
-        "SELECT [TenantId], [UserId], [LoginId], [Disabled], [TenantManager] FROM {Users} WHERE [UserId] = @userId {tenantAnd}",
-        tenant: false);
-
     /// <summary>
     /// <b>読み取り専用の原則の唯一の例外</b>（Issue #33）。操作用の利用者 1 人の <c>Users.ApiKey</c> だけを引く。
     /// 列は <c>ApiKey</c> のみ、行は <c>LoginId</c>（と設定したテナント）で 1 行に絞る。この形以外は <see cref="ReadOnlyGuard"/> が拒否する。

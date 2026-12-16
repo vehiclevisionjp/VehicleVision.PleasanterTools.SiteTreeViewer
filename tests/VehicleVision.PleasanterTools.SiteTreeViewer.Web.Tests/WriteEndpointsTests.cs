@@ -168,6 +168,10 @@ public sealed class WriteEndpointsTests
         Assert.True(with.RootElement.GetProperty("available").GetBoolean());
         Assert.Equal("pleasanter-cookie", with.RootElement.GetProperty("credential").GetString());
         Assert.Contains(with.RootElement.GetProperty("operations").EnumerateArray(), o => o.GetProperty("key").GetString() == "test-move");
+
+        // 転送の規則は方式 1 の確認と同じ（Pleasanter_SessionGuid だけでは、認証クッキーが無いので書けない）
+        using var guidOnly = JsonDocument.Parse(await (await client.SendAsync(Get("/api/write/status", session + "; Pleasanter_SessionGuid=x"))).Content.ReadAsStringAsync());
+        Assert.Equal("NoCookie", guidOnly.RootElement.GetProperty("reason").GetString());
     }
 
     [Fact]
