@@ -119,3 +119,18 @@ test('レイヤーの結果: 印・薄く・注記。ツリーにない変更は
   assert.equal(result.details[2][0].items[0].label, '承継の切断');
   assert.ok(describeChange(diff.bySite.get(2).changes[0]).includes('承継を切断'));
 });
+
+test('サイトや権限の行の並びが入れ替わっても、差分の内容は同じ（ID と主体で比べる）', () => {
+  const tanaka = perm();
+  const suzuki = perm({ principalId: 3, principalName: '鈴木 花子', loginId: 'suzuki', permissionType: 1, permissions: ['Read'] });
+  const before = snap([site(), child(2, { permissions: [tanaka] }), child(3, { permissions: [tanaka, suzuki] })]);
+  const after = snap([site(), child(2, { permissions: [tanaka, suzuki] }), child(3, { permissions: [tanaka] }), child(4)]);
+  const shuffledBefore = snap([child(3, { permissions: [suzuki, tanaka] }), child(2, { permissions: [tanaka] }), site()]);
+  const shuffledAfter = snap([child(4), child(3, { permissions: [tanaka] }), child(2, { permissions: [suzuki, tanaka] }), site()]);
+  const a = diffSnapshots(before, after);
+  const b = diffSnapshots(shuffledBefore, shuffledAfter);
+  assert.deepEqual(b.summary, a.summary);
+  const norm = (d) => d.changed.map((c) => [c.siteId, c.changes.map((x) => `${x.type}:${x.principalId}`).sort()]).sort((x, y) => x[0] - y[0]);
+  assert.deepEqual(norm(b), norm(a));
+  assert.deepEqual(b.added.map((s) => s.siteId), [4]);
+});
