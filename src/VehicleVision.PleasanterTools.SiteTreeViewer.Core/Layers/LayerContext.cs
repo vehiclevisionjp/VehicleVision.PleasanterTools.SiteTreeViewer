@@ -26,6 +26,8 @@ public sealed class LayerContext
 
     public Task<IReadOnlyList<PermissionRow>> PermissionsAsync(CancellationToken ct) => Once("permissions", () => _reader.GetSitePermissionsAsync(ct));
 
+    public Task<IReadOnlyList<SitePublish>> PublishAsync(CancellationToken ct) => Once("publish", () => PublishReader().GetSitePublishAsync(ct));
+
     public Task<IReadOnlyList<DeptInfo>> DeptsAsync(CancellationToken ct) => Once("depts", () => _reader.GetDeptsAsync(ct));
 
     public Task<IReadOnlyList<GroupInfo>> GroupsAsync(CancellationToken ct) => Once("groups", () => _reader.GetGroupsAsync(ct));
@@ -33,6 +35,9 @@ public sealed class LayerContext
     public Task<IReadOnlyList<UserInfo>> UsersAsync(CancellationToken ct) => Once("users", () => _reader.GetUsersAsync(ct));
 
     public Task<IReadOnlyList<GroupMember>> GroupMembersAsync(CancellationToken ct) => Once("members", () => _reader.GetGroupMembersAsync(ct));
+
+    private ISitePublishReader PublishReader() =>
+        _reader as ISitePublishReader ?? throw new InvalidOperationException("The reader cannot read the publish setting.");
 
     private Task<T> Once<T>(string key, Func<Task<T>> load)
     {

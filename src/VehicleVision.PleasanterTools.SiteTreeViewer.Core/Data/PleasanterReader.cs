@@ -7,7 +7,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// <summary>
 /// Pleasanter の DB を読む実装。呼び出しごとに接続を開き、<b>読み取り専用のトランザクション</b>の中で SELECT だけを発行する。
 /// </summary>
-public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader
+public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader, ISitePublishReader
 {
     private readonly DbConnectionFactory _factory;
     private readonly PleasanterSql _sql;
@@ -60,6 +60,9 @@ public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReade
     /// <summary>同じ接続で、別のテナント（<c>null</c> なら絞らない）だけを読む読み取りを返す。</summary>
     public PleasanterReader ForTenant(int? tenantId) =>
         tenantId == _options.TenantId ? this : new PleasanterReader(_options with { TenantId = tenantId });
+
+    public Task<IReadOnlyList<SitePublish>> GetSitePublishAsync(CancellationToken cancellationToken) =>
+        QueryAsync<SitePublish>(_sql.SitePublish, null, cancellationToken);
 
     public Task<IReadOnlyList<SiteSettingsRaw>> GetLinkCandidatesAsync(CancellationToken cancellationToken) =>
         QueryAsync<SiteSettingsRaw>(_sql.LinkCandidates, null, cancellationToken);

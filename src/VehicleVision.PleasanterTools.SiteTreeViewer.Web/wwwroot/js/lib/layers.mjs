@@ -1,6 +1,8 @@
 // レイヤーの画面側の登録。サーバー側の定義（/api/layers）と、同じ ID で結びつく。
 // 新しいレイヤーは registerLayer を 1 回呼ぶだけ（ベースのツリーは触らない。_documents/レイヤーの足し方.md）。
 
+import { exposureLayer } from './exposure.mjs';
+
 const registry = new Map();
 
 /**
@@ -58,6 +60,7 @@ registerLayer({
   id: 'permissions',
   legend: [{ icon: 'key', text: '「権限 N」＝ 独自の権限の行数。クリックで中身を詳細欄に出す' }],
 });
+registerLayer(exposureLayer);
 registerLayer({
   id: 'access',
   legend: [
@@ -71,6 +74,14 @@ registerLayer({
   legend: [
     { icon: 'warning', text: '警告 ＝ 点検で問題が見つかったサイト（カードの右上。サブ行に項目名）。詳細欄に内容' },
     { icon: 'fact_check', text: '一覧は「点検」ビュー' },
+  ],
+});
+registerLayer({
+  id: 'invalidprincipal',
+  legend: [
+    { icon: 'person_off', text: '「無効 N」＝ 権限の行のうち、存在しない・無効な相手を指す行の数（カードの右上にも印。内訳は、印へ合わせた時の表示と詳細欄に出す）' },
+    { icon: 'person', text: '利用者・グループ・組織の別と、「存在しない」「無効」の別は、詳細欄に行ごとに出す' },
+    { icon: 'block', text: '相手の指定がない行は「相手の指定なし」。承継しているサイトには、承継元の行の件数を出す' },
   ],
 });
 registerLayer({
