@@ -46,6 +46,8 @@ public sealed class LayerContext
         Once("stamps", () => (_reader as ISiteStampReader ?? throw new InvalidOperationException("The reader cannot read the creators.")).GetSiteStampsAsync(ct));
     public Task<IReadOnlyList<SiteSettingsRaw>> SettingsPresenceCandidatesAsync(CancellationToken ct) =>
         Once("settingspresence", () => (_reader as ISiteSettingsPresenceReader ?? throw new InvalidOperationException("The reader cannot read the settings presence.")).GetSettingsPresenceCandidatesAsync(ct));
+    public Task<IReadOnlyList<SiteSettingsRaw>> AggregateCandidatesAsync(CancellationToken ct) =>
+        Once("aggregate", () => (_reader as ISiteAggregateReader ?? throw new InvalidOperationException("The reader cannot read the aggregates.")).GetAggregateCandidatesAsync(ct));
 
     public Task<IReadOnlyList<DeptInfo>> DeptsAsync(CancellationToken ct) => Once("depts", () => _reader.GetDeptsAsync(ct));
 

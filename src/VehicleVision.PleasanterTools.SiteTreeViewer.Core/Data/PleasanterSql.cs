@@ -104,6 +104,12 @@ internal sealed class PleasanterSql
         + "WHERE ([SiteSettings] LIKE '%\"Scripts\"%' OR [SiteSettings] LIKE '%\"ServerScripts\"%') {tenantAnd} ORDER BY [SiteId]",
         tenant: false);
 
+    /// <summary>集計・コピーの候補。<c>"Summaries"</c>・<c>"Lookups"</c> のキーを含む設定だけを読む（方言差のない <c>LIKE</c>）。</summary>
+    public string AggregateCandidates => Select(
+        "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
+        + "WHERE ([SiteSettings] LIKE '%\"Summaries\"%' OR [SiteSettings] LIKE '%\"Lookups\"%') {tenantAnd} ORDER BY [SiteId]",
+        tenant: false);
+
     /// <summary>項目（列）の権限の設定（<c>Create・Read・UpdateColumnAccessControls</c>）の名前を含むサイトの設定だけを読む。方言差のない <c>LIKE</c>（特殊文字なし）。</summary>
     public string ColumnAccessCandidates => Select(
         "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
