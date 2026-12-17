@@ -15,6 +15,7 @@ public sealed record AuthSettings
     public const string Prefix = "SITETREEVIEWER_";
 
     public const string EnabledSetting = Prefix + "AUTH_ENABLED";
+    public const string RequirePleasanterSsoSetting = Prefix + "AUTH_REQUIRE_PLEASANTER_SSO";
     public const string SessionHoursSetting = Prefix + "AUTH_SESSION_HOURS";
     public const string AllowedHostsSetting = Prefix + "ALLOWED_HOSTS";
     public const string PublicBaseUrlSetting = Prefix + "PUBLIC_BASEURL";
@@ -32,6 +33,9 @@ public sealed record AuthSettings
 
     /// <summary>認証を有効にするか。</summary>
     public bool Enabled { get; init; }
+
+    /// <summary>Pleasanter のテナント管理者だけを受け入れ、保護された要求ごとに権限を確認する。</summary>
+    public bool RequirePleasanterSso { get; init; }
 
     /// <summary>セッションの寿命（延長しない）。</summary>
     public TimeSpan SessionLifetime { get; init; } = TimeSpan.FromHours(DefaultSessionHours);
@@ -117,6 +121,7 @@ public sealed record AuthSettings
         return new AuthSettings
         {
             Enabled = enabled,
+            RequirePleasanterSso = ParseBool(Get(RequirePleasanterSsoSetting), RequirePleasanterSsoSetting),
             SessionLifetime = TimeSpan.FromHours(hours),
             AllowedHosts = HostAllowList.Parse(Get(AllowedHostsSetting), AllowedHostsSetting),
             PublicBaseUrl = publicBase,
@@ -155,6 +160,11 @@ public sealed record AuthSettings
         if (Enabled && !AnyMethodEnabled)
         {
             errors.Add($"{EnabledSetting}=true requires at least one sign-in method (for example {Prefix}PLEASANTERSSO_ENABLED=true or {Prefix}SAML_ENABLED=true or {PasswordAuthOptions.EnabledSetting}=true).");
+        }
+
+        if (RequirePleasanterSso && (!Enabled || !Pleasanter.Enabled || Password.Enabled || Saml.Enabled))
+        {
+            errors.Add($"{RequirePleasanterSsoSetting}=true requires authentication with Pleasanter SSO as the only enabled sign-in method.");
         }
 
         if (Saml.Enabled)

@@ -162,6 +162,30 @@ public sealed class AuthFlowTests
     }
 
     [Fact]
+    public async Task Pleasanter_only_mode_rechecks_tenant_administration_on_each_request_under_the_path_base()
+    {
+        using var app = new AppFixture(new()
+        {
+            [AuthSettings.RequirePleasanterSsoSetting] = "true",
+            [AuthSettings.PathBaseSetting] = "/vp/stv",
+        });
+        using var client = app.NewClient();
+        var apiPath = "/vp/stv/api/views";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Get(apiPath))).StatusCode);
+
+        app.Verifier.Result = FakeVerifier.Admin();
+        var login = await client.GetAsync("/vp/stv/auth/pleasanter/callback");
+        Assert.Equal("/vp/stv/", login.Headers.Location!.OriginalString);
+        var cookie = AppFixture.SessionCookie(login)!;
+        Assert.Contains("path=/vp/stv", cookie, StringComparison.OrdinalIgnoreCase);
+        var pair = cookie.Split(';')[0];
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(Get(apiPath, pair))).StatusCode);
+
+        app.Verifier.Result = FakeVerifier.Admin(tenantManager: false);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Get(apiPath, pair))).StatusCode);
+    }
+
+    [Fact]
     public async Task Not_logged_in_to_pleasanter_goes_back_to_the_login_page_and_check_reports_it()
     {
         using var app = new AppFixture();
