@@ -3,7 +3,6 @@ using System.Net;
 using System.Text;
 using VehicleVision.PleasanterTools.SessionLink;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
-using CoreOptions = VehicleVision.PleasanterTools.Core.Web.PleasanterSsoOptions;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Web.Tests;
 
@@ -12,14 +11,18 @@ public sealed class SessionLinkVerifierTests
 {
     private const string AuthCookie = ".AspNetCore.Cookies=abc";
 
-    private static CoreOptions Options(ImmutableArray<int> depts = default, ImmutableArray<int> groups = default, string baseUrl = "http://pleasanter.test/") =>
-        new("sitetreeviewer", "Administrator")
+    private static PleasanterLoginSettings Options(ImmutableArray<int> depts = default, ImmutableArray<int> groups = default, string baseUrl = "http://pleasanter.test/") =>
+        Settings(new()
         {
-            Enabled = true,
-            InternalBaseUrl = new Uri(baseUrl),
-            AllowedDeptIds = depts.IsDefault ? [] : depts,
-            AllowedGroupIds = groups.IsDefault ? [] : groups,
-        };
+            ["SITETREEVIEWER_PLEASANTERSSO_ENABLED"] = "true",
+            ["SITETREEVIEWER_PLEASANTERSSO_INTERNALBASEURL"] = baseUrl,
+            ["SITETREEVIEWER_PLEASANTERSSO_LOGINURL"] = "/users/login",
+            ["SITETREEVIEWER_PLEASANTERSSO_ALLOWEDDEPTIDS"] = depts.IsDefaultOrEmpty ? null : string.Join(",", depts),
+            ["SITETREEVIEWER_PLEASANTERSSO_ALLOWEDGROUPIDS"] = groups.IsDefaultOrEmpty ? null : string.Join(",", groups),
+        });
+
+    private static PleasanterLoginSettings Settings(Dictionary<string, string?> values) =>
+        PleasanterLoginSettings.FromValues(key => values.GetValueOrDefault(key), "SITETREEVIEWER_", "sitetreeviewer");
 
     private static HttpResponseMessage Json(string json, HttpStatusCode status = HttpStatusCode.OK) =>
         new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
@@ -108,7 +111,7 @@ public sealed class SessionLinkVerifierTests
     {
         // SessionLink 0.6.0 から、未ログインの FailureReason は None ではなく NoCookie・Unauthorized。本アプリの印は従来どおり
         var stub = new Stub(_ => new(HttpStatusCode.Unauthorized));
-        using var client = new PleasanterSsoClient(SessionLinkIdentityVerifier.ToSessionLinkOptions(Options()), stub);
+        using var client = new PleasanterSsoClient(Options().Verification!, stub);
 
         var noCookie = await client.VerifyAsync(["Pleasanter_SessionGuid=abc"]);
         Assert.Equal((SessionCheck.NotLoggedIn, SessionFailureReason.NoCookie), (noCookie.Status, noCookie.FailureReason));
@@ -129,7 +132,7 @@ public sealed class SessionLinkVerifierTests
     [Fact]
     public async Task A_disabled_setting_asks_nothing_and_is_not_success()
     {
-        using var verifier = new SessionLinkIdentityVerifier(new CoreOptions("sitetreeviewer", "Administrator"));
+        using var verifier = new SessionLinkIdentityVerifier(new PleasanterLoginSettings());
 
         var result = await verifier.VerifyAsync([AuthCookie], null, default);
 
@@ -147,40 +150,96 @@ public sealed class SessionLinkVerifierTests
     }
 
     [Fact]
-    public void The_environment_settings_are_mapped_in_one_place()
+    public void The_environment_settings_keep_the_previous_defaults_and_meaning()
     {
-        var mapped = SessionLinkIdentityVerifier.ToSessionLinkOptions(Options());
-        Assert.Equal(".AspNetCore.Cookies", mapped.CookieName);
-        Assert.Empty(mapped.AdditionalCookieNames);
-        Assert.True(mapped.StrictVerification);
-        Assert.True(mapped.AllowInternalHttp);
-        Assert.Equal(TimeSpan.FromSeconds(CoreOptions.DefaultTimeoutSeconds), mapped.Timeout);
+        var verification = Options().Verification!;
+        Assert.Equal(".AspNetCore.Cookies", verification.CookieName);
+        Assert.Empty(verification.AdditionalCookieNames);
+        Assert.True(verification.StrictVerification);
+        // 内部の URL が http のときは、従来どおり、そのまま受け付ける
+        Assert.True(verification.AllowInternalHttp);
+        Assert.Equal(TimeSpan.FromSeconds(PleasanterLoginSettings.DefaultTimeoutSeconds), verification.Timeout);
 
-        Assert.False(SessionLinkIdentityVerifier.ToSessionLinkOptions(Options(baseUrl: "https://pleasanter.test/")).AllowInternalHttp);
+        Assert.False(Options(baseUrl: "https://pleasanter.test/").Verification!.AllowInternalHttp);
 
-        var names = new CoreOptions("sitetreeviewer", "Administrator")
+        var names = Settings(new()
         {
-            Enabled = true,
-            InternalBaseUrl = new Uri("https://p.test/"),
-            CookieNamePrefixes = [".AspNetCore.Cookies", "Pleasanter_SessionGuid", "MyAuth"],
-        };
-        var mappedNames = SessionLinkIdentityVerifier.ToSessionLinkOptions(names);
-        Assert.Equal(".AspNetCore.Cookies", mappedNames.CookieName);
-        Assert.Equal(["MyAuth"], mappedNames.AdditionalCookieNames);
+            ["SITETREEVIEWER_PLEASANTERSSO_INTERNALBASEURL"] = "https://p.test/",
+            ["SITETREEVIEWER_PLEASANTERSSO_COOKIENAMES"] = ".AspNetCore.Cookies,MyAuth",
+            ["SITETREEVIEWER_PLEASANTERSSO_TIMEOUTSECONDS"] = "12",
+        }).Verification!;
+        Assert.Equal(".AspNetCore.Cookies", names.CookieName);
+        Assert.Equal(["MyAuth"], names.AdditionalCookieNames);
+        Assert.Equal(TimeSpan.FromSeconds(12), names.Timeout);
     }
 
     [Fact]
-    public void The_allowed_ids_become_allow_only_rules_so_any_match_allows_and_no_match_denies()
+    public void The_administration_settings_are_read_by_the_app_and_keep_their_names_and_defaults()
     {
-        var rules = SessionLinkIdentityVerifier.ToRules(Options(depts: [5, 6], groups: [9]));
-        Assert.Equal(LoginPolicyEffect.Unspecified, rules.Tenant);
-        Assert.All(rules.Departments.Values, e => Assert.Equal(LoginPolicyEffect.Allow, e));
-        Assert.Equal([5, 6], rules.Departments.Keys.Order());
-        Assert.Equal([9], rules.Groups.Keys);
+        var disabled = Settings([]);
+        Assert.False(disabled.Enabled);
+        Assert.Null(disabled.InternalBaseUrl);
+        Assert.Null(disabled.Verification);
+        Assert.Equal(TimeSpan.FromMinutes(5), disabled.RevalidateInterval);
 
-        Assert.True(LoginPolicyEvaluator.Evaluate(rules, 2, [5], []).Allowed);
-        Assert.True(LoginPolicyEvaluator.Evaluate(rules, 2, [1], [9]).Allowed);
-        Assert.False(LoginPolicyEvaluator.Evaluate(rules, 2, [1], [8]).Allowed);
+        var settings = Settings(new()
+        {
+            ["SITETREEVIEWER_PLEASANTERSSO_ENABLED"] = "true",
+            ["SITETREEVIEWER_PLEASANTERSSO_INTERNALBASEURL"] = "https://p.test",
+            ["SITETREEVIEWER_PLEASANTERSSO_LOGINURL"] = "https://p.test/users/login",
+            ["SITETREEVIEWER_PLEASANTERSSO_BUTTONLABEL"] = " 入口 ",
+            ["SITETREEVIEWER_PLEASANTERSSO_REVALIDATEMINUTES"] = "10",
+            ["SITETREEVIEWER_PLEASANTERSSO_ALLOWEDDEPTIDS"] = "5,6,5",
+            ["SITETREEVIEWER_PLEASANTERSSO_ALLOWEDGROUPIDS"] = "9",
+        });
+        Assert.Equal("https://p.test/", settings.InternalBaseUrl!.ToString());
+        Assert.Equal("入口", settings.ButtonLabel);
+        Assert.Equal(TimeSpan.FromMinutes(10), settings.RevalidateInterval);
+        Assert.Equal([5, 6], settings.Admin.AllowedDeptIds.ToArray());
+        Assert.Equal([9], settings.Admin.AllowedGroupIds.ToArray());
+        Assert.True(settings.HasMembershipRestriction);
+    }
+
+    [Theory]
+    [InlineData("ENABLED", "yes")]
+    [InlineData("REVALIDATEMINUTES", "61")]
+    [InlineData("TIMEOUTSECONDS", "31")]
+    [InlineData("LOGINURL", "//evil.test/")]
+    [InlineData("ALLOWEDDEPTIDS", "0")]
+    [InlineData("UNKNOWNUSER", "1")]
+    [InlineData("INTERNALBASEURL", "ftp://p.test/")]
+    [InlineData("COOKIENAMES", "sitetreeviewer_session")]
+    [InlineData("COOKIENAMES", "bad name")]
+    public void Invalid_values_are_refused_even_when_disabled(string key, string value)
+    {
+        Assert.Throws<InvalidOperationException>(() => Settings(new() { ["SITETREEVIEWER_PLEASANTERSSO_" + key] = value }));
+    }
+
+    [Theory]
+    [InlineData("INTERNALBASEURL")]
+    [InlineData("LOGINURL")]
+    public void Enabling_requires_the_internal_url_and_the_login_url(string missing)
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["SITETREEVIEWER_PLEASANTERSSO_ENABLED"] = "true",
+            ["SITETREEVIEWER_PLEASANTERSSO_INTERNALBASEURL"] = "https://p.test/",
+            ["SITETREEVIEWER_PLEASANTERSSO_LOGINURL"] = "/users/login",
+        };
+        values.Remove("SITETREEVIEWER_PLEASANTERSSO_" + missing);
+
+        Assert.Throws<InvalidOperationException>(() => Settings(values));
+    }
+
+    [Fact]
+    public void The_allowed_ids_become_an_allow_list_so_any_match_allows_and_no_match_denies()
+    {
+        var rules = Options(depts: [5, 6], groups: [9]).Admin.ToLoginAccessRules();
+        Assert.Empty(rules.Deny.Depts);
+
+        Assert.True(LoginAccessEvaluator.Evaluate(rules, 1, 2, 5, []).Allowed);
+        Assert.True(LoginAccessEvaluator.Evaluate(rules, 1, 2, 1, [9]).Allowed);
+        Assert.False(LoginAccessEvaluator.Evaluate(rules, 1, 2, 1, [8]).Allowed);
     }
 
     private static HttpResponseMessage Membership(HttpRequestMessage request, string groups) => request.RequestUri!.AbsolutePath switch
