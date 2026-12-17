@@ -34,6 +34,16 @@ public sealed class LayerContext
     public Task<IReadOnlyList<SiteSettingsRaw>> ScriptCandidatesAsync(CancellationToken ct) =>
         Once("scripts", () => (_reader as ISiteScriptReader ?? throw new InvalidOperationException("The reader cannot read the scripts.")).GetScriptCandidatesAsync(ct));
 
+    public Task<IReadOnlyList<SiteStateRow>> SiteStatesAsync(CancellationToken ct) =>
+        Once("sitestates", () => StateReader().GetSiteStatesAsync(ct));
+
+    public Task<IReadOnlyList<SiteSettingsRaw>> SiteStateSettingsAsync(CancellationToken ct) =>
+        Once("sitestatesettings", () => StateReader().GetSiteStateSettingsCandidatesAsync(ct));
+
+    private ISiteStateReader StateReader() =>
+        _reader as ISiteStateReader ?? throw new InvalidOperationException("The reader cannot read the site states.");
+    public Task<IReadOnlyList<SiteStamp>> SiteStampsAsync(CancellationToken ct) =>
+        Once("stamps", () => (_reader as ISiteStampReader ?? throw new InvalidOperationException("The reader cannot read the creators.")).GetSiteStampsAsync(ct));
     public Task<IReadOnlyList<SiteSettingsRaw>> SettingsPresenceCandidatesAsync(CancellationToken ct) =>
         Once("settingspresence", () => (_reader as ISiteSettingsPresenceReader ?? throw new InvalidOperationException("The reader cannot read the settings presence.")).GetSettingsPresenceCandidatesAsync(ct));
 

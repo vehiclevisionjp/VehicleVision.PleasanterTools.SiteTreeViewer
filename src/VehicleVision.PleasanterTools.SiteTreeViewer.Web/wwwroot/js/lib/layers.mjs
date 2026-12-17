@@ -6,6 +6,8 @@ import { scriptLayer } from './scripts.mjs';
 import { apiCountLayer } from './apicount.mjs';
 import { settingsPresenceLayer } from './settingspresence.mjs';
 import { columnAccessLayer } from './columnaccess.mjs';
+import { siteStateLayer } from './sitestate.mjs';
+import { stampLayer } from './stamp.mjs';
 
 const registry = new Map();
 
@@ -69,6 +71,8 @@ registerLayer(scriptLayer);
 registerLayer(apiCountLayer);
 registerLayer(settingsPresenceLayer);
 registerLayer(columnAccessLayer);
+registerLayer(siteStateLayer);
+registerLayer(stampLayer);
 registerLayer({
   id: 'access',
   legend: [

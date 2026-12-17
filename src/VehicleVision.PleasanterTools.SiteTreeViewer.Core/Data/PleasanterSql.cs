@@ -48,6 +48,11 @@ internal sealed class PleasanterSql
         "SELECT [SiteId], [Publish] FROM {Sites} {tenant} ORDER BY [SiteId]",
         tenant: true);
 
+    /// <summary>サイトの作成者・更新者と日時（列の型は 3 方言とも、整数と日時）。</summary>
+    public string SiteStamps => Select(
+        "SELECT [SiteId], [Creator], [Updator], [CreatedTime], [UpdatedTime] FROM {Sites} {tenant} ORDER BY [SiteId]",
+        tenant: true);
+
     public string Depts => Select(
         "SELECT [DeptId], [DeptCode], [DeptName], [Disabled] FROM {Depts} {tenant} ORDER BY [DeptId]",
         tenant: true);
@@ -105,6 +110,15 @@ internal sealed class PleasanterSql
         + "WHERE [SiteSettings] LIKE '%ColumnAccessControls%' {tenantAnd} ORDER BY [SiteId]",
         tenant: false);
 
+    /// <summary>サイトの状態の列。設定の JSON は読まない（真偽値のリテラルを条件にしないので、3 方言で同じ）。</summary>
+    public string SiteStates => Select(
+        "SELECT [SiteId], [Ver], [LockedTime], [LockedUser], [EnableSsCache] FROM {Sites} {tenant} ORDER BY [SiteId]",
+        tenant: true);
+
+    /// <summary>状態に関わる設定（<c>AllowLockTable</c>・<c>HistoryOnGrid</c>）の名前を含むサイトの設定だけを読む。</summary>
+    public string SiteStateSettingsCandidates => Select(
+        "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
+        + "WHERE ([SiteSettings] LIKE '%\"AllowLockTable\"%' OR [SiteSettings] LIKE '%\"HistoryOnGrid\"%') {tenantAnd} ORDER BY [SiteId]",
     /// <summary>設定の有無（エディタ・一覧・ビュー・通知・リマインダー・プロセス・ステータスコントロール・エクスポート）のキーを含む設定だけを読む。方言差のない <c>LIKE</c>（特殊文字なし）。</summary>
     public string SettingsPresenceCandidates => Select(
         "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} WHERE ("
