@@ -31,6 +31,9 @@ public sealed class LayerContext
     public Task<IReadOnlyList<SiteSettingsRaw>> ScriptCandidatesAsync(CancellationToken ct) =>
         Once("scripts", () => (_reader as ISiteScriptReader ?? throw new InvalidOperationException("The reader cannot read the scripts.")).GetScriptCandidatesAsync(ct));
 
+    public Task<IReadOnlyList<SiteSettingsRaw>> AggregateCandidatesAsync(CancellationToken ct) =>
+        Once("aggregate", () => (_reader as ISiteAggregateReader ?? throw new InvalidOperationException("The reader cannot read the aggregates.")).GetAggregateCandidatesAsync(ct));
+
     public Task<IReadOnlyList<DeptInfo>> DeptsAsync(CancellationToken ct) => Once("depts", () => _reader.GetDeptsAsync(ct));
 
     public Task<IReadOnlyList<GroupInfo>> GroupsAsync(CancellationToken ct) => Once("groups", () => _reader.GetGroupsAsync(ct));
