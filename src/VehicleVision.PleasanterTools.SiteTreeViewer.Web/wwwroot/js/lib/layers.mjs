@@ -85,6 +85,13 @@ registerLayer({
   ],
 });
 registerLayer({
+  id: 'recordperm',
+  legend: [
+    { icon: 'lock_person', text: '「N 件」＝ 権限の行を持つレコードの数（サイトの権限は数えない。詳細欄に行数）' },
+    { icon: 'delete', text: '「ゴミ箱 N」＝ ゴミ箱のレコードにだけ権限の行が残るサイト' },
+  ],
+});
+registerLayer({
   id: 'diff',
   legend: [
     { icon: 'check', text: 'チェック ＝ 追加されたサイト' },
