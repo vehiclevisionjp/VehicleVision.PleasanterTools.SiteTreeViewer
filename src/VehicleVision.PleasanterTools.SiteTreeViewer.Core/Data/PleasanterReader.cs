@@ -7,7 +7,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// <summary>
 /// Pleasanter の DB を読む実装。呼び出しごとに接続を開き、<b>読み取り専用のトランザクション</b>の中で SELECT だけを発行する。
 /// </summary>
-public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader, ISitePublishReader, ISiteScriptReader, ISiteApiCountReader, IRecordPermissionReader, IColumnAccessReader, ISiteStampReader
+public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader, ISitePublishReader, ISiteScriptReader, ISiteApiCountReader, IRecordPermissionReader, IColumnAccessReader, ISiteStateReader, ISiteStampReader
 {
     private readonly DbConnectionFactory _factory;
     private readonly PleasanterSql _sql;
@@ -95,6 +95,12 @@ public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReade
         QueryAsync<SiteSettingsRaw>(_sql.ScriptCandidates, null, cancellationToken);
     public Task<IReadOnlyList<SiteSettingsRaw>> GetColumnAccessCandidatesAsync(CancellationToken cancellationToken) =>
         QueryAsync<SiteSettingsRaw>(_sql.ColumnAccessCandidates, null, cancellationToken);
+
+    public Task<IReadOnlyList<SiteStateRow>> GetSiteStatesAsync(CancellationToken cancellationToken) =>
+        QueryAsync<SiteStateRow>(_sql.SiteStates, null, cancellationToken);
+
+    public Task<IReadOnlyList<SiteSettingsRaw>> GetSiteStateSettingsCandidatesAsync(CancellationToken cancellationToken) =>
+        QueryAsync<SiteSettingsRaw>(_sql.SiteStateSettingsCandidates, null, cancellationToken);
 
     /// <summary>削除済みサイトの検索は、パラメータ数の上限（SQL Server は 2,100）を超えないよう、分けて引く。</summary>
     private const int DeletedSiteBatchSize = 1000;
