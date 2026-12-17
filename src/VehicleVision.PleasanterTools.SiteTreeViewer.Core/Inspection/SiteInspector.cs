@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
