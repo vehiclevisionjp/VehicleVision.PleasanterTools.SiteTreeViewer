@@ -11,6 +11,7 @@ import { attachPanZoom } from './pan-zoom.js';
 import { initEr } from './er-ui.js';
 import { withTenant } from './lib/access.mjs';
 import { initAccess } from './access-ui.js';
+import { initUsage } from './usage-ui.js';
 import { initSnapshot } from './snapshot-ui.js';
 import { initPermissionsEdit } from './permissions-edit-ui.js';
 import { initInherit } from './inherit-ui.js';
@@ -143,8 +144,10 @@ function renderViews(views) {
 
 function route() {
   const view = location.hash.replace('#', '') || 'tree';
-  const name = view === 'inspection' || view === 'er' || view === 'access' || view === 'snapshot' ? view : 'tree';
+  const usageAvailable = view === 'usage' && document.querySelector('#views a[data-view="usage"]') !== null;
+  const name = view === 'inspection' || view === 'er' || view === 'access' || view === 'snapshot' || usageAvailable ? view : 'tree';
   state.view = name;
+  $('view-usage').hidden = name !== 'usage';
   $('view-tree').hidden = name !== 'tree';
   $('view-inspection').hidden = name !== 'inspection';
   $('view-er').hidden = name !== 'er';
@@ -159,6 +162,8 @@ function route() {
   }
   if (name === 'snapshot') {
     snapshot.show();
+  } else if (name === 'usage') {
+    usage.show();
   } else if (name === 'access') {
     access.show();
   } else if (name === 'inspection') {
@@ -852,6 +857,15 @@ const access = initAccess({
     location.hash = '#tree';
     route();
     goto(id);
+  },
+});
+const usage = initUsage({
+  getJson,
+  esc,
+  openAccess: (userId) => {
+    location.hash = '#access';
+    route();
+    access.showUser(userId);
   },
 });
 const snapshot = initSnapshot({
