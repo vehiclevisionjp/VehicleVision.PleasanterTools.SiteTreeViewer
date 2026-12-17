@@ -141,7 +141,7 @@ internal sealed class PleasanterSignIn(
     {
         if (session.Pleasanter is not { } keys)
         {
-            return (true, false);
+            return (!settings.RequirePleasanterSso, false);
         }
 
         var options = settings.Pleasanter;
@@ -153,7 +153,7 @@ internal sealed class PleasanterSignIn(
         }
 
         var now = time.GetUtcNow();
-        if (now - keys.VerifiedAt < options.RevalidateInterval)
+        if (!settings.RequirePleasanterSso && now - keys.VerifiedAt < options.RevalidateInterval)
         {
             return (true, false);
         }
@@ -166,7 +166,10 @@ internal sealed class PleasanterSignIn(
                 var verdict = await JudgeAsync(http, identity, cancellationToken).ConfigureAwait(false);
                 if (verdict.Outcome == PleasanterSignInOutcome.SignedIn)
                 {
-                    await sessions.TouchPleasanterVerifiedAsync(sessionId, now, cancellationToken).ConfigureAwait(false);
+                    if (!settings.RequirePleasanterSso)
+                    {
+                        await sessions.TouchPleasanterVerifiedAsync(sessionId, now, cancellationToken).ConfigureAwait(false);
+                    }
                     return (true, false);
                 }
 

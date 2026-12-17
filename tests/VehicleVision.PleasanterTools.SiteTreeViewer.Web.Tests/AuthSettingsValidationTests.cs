@@ -59,6 +59,18 @@ public sealed class AuthSettingsValidationTests
         Assert.Empty(Settings(PublicProxy).Validate(Loopback, 1));
     }
 
+    [Theory]
+    [InlineData("SITETREEVIEWER_AUTH_ENABLED", "false")]
+    [InlineData("SITETREEVIEWER_PLEASANTERSSO_ENABLED", "false")]
+    [InlineData("SITETREEVIEWER_PASSWORD_ENABLED", "true")]
+    public void Pleasanter_only_mode_requires_authentication_and_excludes_other_methods(string key, string value)
+    {
+        var ssoOnly = Settings([.. PublicProxy, (AuthSettings.RequirePleasanterSsoSetting, "true")]);
+        Assert.Empty(ssoOnly.Validate(Wildcard, 1));
+        var invalid = Settings([.. PublicProxy, (AuthSettings.RequirePleasanterSsoSetting, "true"), (key, value)]);
+        Assert.Contains(invalid.Validate(Wildcard, 1), error => error.Contains(AuthSettings.RequirePleasanterSsoSetting, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_public_setup_without_https_or_forwarded_headers_fails()
     {
