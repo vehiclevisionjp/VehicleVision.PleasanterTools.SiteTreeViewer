@@ -119,6 +119,8 @@ internal sealed class PleasanterSql
     public string SiteStateSettingsCandidates => Select(
         "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
         + "WHERE ([SiteSettings] LIKE '%\"AllowLockTable\"%' OR [SiteSettings] LIKE '%\"HistoryOnGrid\"%') {tenantAnd} ORDER BY [SiteId]",
+        tenant: false);
+
     /// <summary>設定の有無（エディタ・一覧・ビュー・通知・リマインダー・プロセス・ステータスコントロール・エクスポート）のキーを含む設定だけを読む。方言差のない <c>LIKE</c>（特殊文字なし）。</summary>
     public string SettingsPresenceCandidates => Select(
         "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} WHERE ("
