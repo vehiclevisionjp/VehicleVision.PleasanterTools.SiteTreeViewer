@@ -88,6 +88,11 @@ internal sealed class PleasanterSql
         + "AND ([SiteSettings] LIKE '%\"Links\"%' OR [SiteSettings] LIKE '%![%' ESCAPE '!') {tenantAnd} ORDER BY [SiteId]",
         tenant: false);
 
+    /// <summary>API 呼び出し数。<c>ApiCount</c> が 0 のサイトは読まない（整数の比較は 3 方言で同じ）。</summary>
+    public string SiteApiCounts => Select(
+        "SELECT [SiteId], [ApiCount], [ApiCountDate] FROM {Sites} WHERE [ApiCount] > 0 {tenantAnd} ORDER BY [SiteId]",
+        tenant: false);
+
     /// <summary>スクリプト・サーバースクリプトの候補。<c>"Scripts"</c>・<c>"ServerScripts"</c> のキーを含む設定だけを読む（<c>LIKE</c> は 3 方言で同じ意味）。</summary>
     public string ScriptCandidates => Select(
         "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
