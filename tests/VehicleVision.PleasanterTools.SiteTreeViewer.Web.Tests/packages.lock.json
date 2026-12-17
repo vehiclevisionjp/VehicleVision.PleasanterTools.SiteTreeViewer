@@ -856,8 +856,8 @@
       },
       "VehicleVision.PleasanterTools.SessionLink": {
         "type": "Transitive",
-        "resolved": "0.6.0",
-        "contentHash": "BxTVnc7ynrLs8iSj+PD3mTN17HobTa7aPamBFddh1x0oWn1dKvqhtSWqI1SbmSh0fCMf1TJZZTSIbNRBNUk1FA=="
+        "resolved": "0.7.0",
+        "contentHash": "Mtz6JLH5+YWNRosGaZcsrKB9fPrtgZsuXxKPuA6wsf+GLEBLz9yozycqUbStVWixcJjoWsJ8IRkFkbz+5uV7iw=="
       },
       "xunit.abstractions": {
         "type": "Transitive",
@@ -905,7 +905,7 @@
           "ITfoxtec.Identity.Saml2": "[4.23.1, )",
           "ITfoxtec.Identity.Saml2.MvcCore": "[4.23.1, )",
           "VehicleVision.PleasanterTools.Core.Web": "[0.6.1, )",
-          "VehicleVision.PleasanterTools.SessionLink": "[0.6.0, )",
+          "VehicleVision.PleasanterTools.SessionLink": "[0.7.0, )",
           "VehicleVision.PleasanterTools.SiteTreeViewer.Core": "[0.1.0, )"
         }
       },

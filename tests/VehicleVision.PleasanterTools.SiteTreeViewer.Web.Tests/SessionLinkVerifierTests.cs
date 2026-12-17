@@ -165,7 +165,7 @@ public sealed class SessionLinkVerifierTests
         var names = Settings(new()
         {
             ["SITETREEVIEWER_PLEASANTERSSO_INTERNALBASEURL"] = "https://p.test/",
-            ["SITETREEVIEWER_PLEASANTERSSO_COOKIENAMES"] = ".AspNetCore.Cookies,Pleasanter_SessionGuid,MyAuth",
+            ["SITETREEVIEWER_PLEASANTERSSO_COOKIENAMES"] = ".AspNetCore.Cookies,MyAuth",
             ["SITETREEVIEWER_PLEASANTERSSO_TIMEOUTSECONDS"] = "12",
         }).Verification!;
         Assert.Equal(".AspNetCore.Cookies", names.CookieName);
@@ -195,8 +195,8 @@ public sealed class SessionLinkVerifierTests
         Assert.Equal("https://p.test/", settings.InternalBaseUrl!.ToString());
         Assert.Equal("入口", settings.ButtonLabel);
         Assert.Equal(TimeSpan.FromMinutes(10), settings.RevalidateInterval);
-        Assert.Equal([5, 6], settings.AllowedDeptIds.ToArray());
-        Assert.Equal([9], settings.AllowedGroupIds.ToArray());
+        Assert.Equal([5, 6], settings.Admin.AllowedDeptIds.ToArray());
+        Assert.Equal([9], settings.Admin.AllowedGroupIds.ToArray());
         Assert.True(settings.HasMembershipRestriction);
     }
 
@@ -206,6 +206,7 @@ public sealed class SessionLinkVerifierTests
     [InlineData("TIMEOUTSECONDS", "31")]
     [InlineData("LOGINURL", "//evil.test/")]
     [InlineData("ALLOWEDDEPTIDS", "0")]
+    [InlineData("UNKNOWNUSER", "1")]
     [InlineData("INTERNALBASEURL", "ftp://p.test/")]
     [InlineData("COOKIENAMES", "sitetreeviewer_session")]
     [InlineData("COOKIENAMES", "bad name")]
@@ -231,17 +232,14 @@ public sealed class SessionLinkVerifierTests
     }
 
     [Fact]
-    public void The_allowed_ids_become_allow_only_rules_so_any_match_allows_and_no_match_denies()
+    public void The_allowed_ids_become_an_allow_list_so_any_match_allows_and_no_match_denies()
     {
-        var rules = SessionLinkIdentityVerifier.ToRules(Options(depts: [5, 6], groups: [9]));
-        Assert.Equal(LoginPolicyEffect.Unspecified, rules.Tenant);
-        Assert.All(rules.Departments.Values, e => Assert.Equal(LoginPolicyEffect.Allow, e));
-        Assert.Equal([5, 6], rules.Departments.Keys.Order());
-        Assert.Equal([9], rules.Groups.Keys);
+        var rules = Options(depts: [5, 6], groups: [9]).Admin.ToLoginAccessRules();
+        Assert.Empty(rules.Deny.Depts);
 
-        Assert.True(LoginPolicyEvaluator.Evaluate(rules, 2, [5], []).Allowed);
-        Assert.True(LoginPolicyEvaluator.Evaluate(rules, 2, [1], [9]).Allowed);
-        Assert.False(LoginPolicyEvaluator.Evaluate(rules, 2, [1], [8]).Allowed);
+        Assert.True(LoginAccessEvaluator.Evaluate(rules, 1, 2, 5, []).Allowed);
+        Assert.True(LoginAccessEvaluator.Evaluate(rules, 1, 2, 1, [9]).Allowed);
+        Assert.False(LoginAccessEvaluator.Evaluate(rules, 1, 2, 1, [8]).Allowed);
     }
 
     private static HttpResponseMessage Membership(HttpRequestMessage request, string groups) => request.RequestUri!.AbsolutePath switch

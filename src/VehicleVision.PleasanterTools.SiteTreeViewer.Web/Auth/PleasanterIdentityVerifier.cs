@@ -60,7 +60,7 @@ internal interface IPleasanterIdentityVerifier
     /// <param name="trustedClientIp">信頼できるプロキシ経由で確定した利用者の IP（Pleasanter の IP 制限のため）。</param>
     Task<PleasanterVerification> VerifyAsync(IEnumerable<string> cookieHeaders, IPAddress? trustedClientIp, CancellationToken cancellationToken);
 
-    /// <summary>許可した組織・グループ（<see cref="PleasanterLoginSettings.AllowedDeptIds"/>・<c>AllowedGroupIds</c>）に所属しているかを確かめる。</summary>
+    /// <summary>許可した組織・グループ（<see cref="PleasanterSsoAdminSettings.AllowedDeptIds"/>・<c>AllowedGroupIds</c>）に所属しているかを確かめる。</summary>
     Task<PleasanterMembershipVerdict> CheckMembershipAsync(
         IEnumerable<string> cookieHeaders, int tenantId, VerifiedPleasanterUser identity, IPAddress? trustedClientIp, CancellationToken cancellationToken);
 }
@@ -73,7 +73,7 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
 {
     private readonly PleasanterLoginSettings _settings;
     private readonly PleasanterSsoClient? _client;
-    private readonly LoginPolicyRules _rules;
+    private readonly LoginAccessRules _rules;
 
     public SessionLinkIdentityVerifier(PleasanterLoginSettings settings)
         : this(settings, null)
@@ -86,17 +86,10 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
-        _rules = ToRules(settings);
+        _rules = settings.Admin.ToLoginAccessRules();
         // 無効のときは、接続先が無いので、クライアントを作らない（呼ばれても何も問い合わせない）
         _client = settings.Enabled && settings.Verification is { } verification ? new PleasanterSsoClient(verification, handler) : null;
     }
-
-    /// <summary>許可する組織・グループの ID を、ログイン規則へ。どちらかに該当すれば許可、どれにも該当しなければ拒否（現在の挙動と同じ）。</summary>
-    internal static LoginPolicyRules ToRules(PleasanterLoginSettings settings) => new()
-    {
-        Departments = settings.AllowedDeptIds.ToDictionary(id => id, _ => LoginPolicyEffect.Allow),
-        Groups = settings.AllowedGroupIds.ToDictionary(id => id, _ => LoginPolicyEffect.Allow),
-    };
 
     public string? GetForwardingCookie(IEnumerable<string> cookieHeaders) => _client?.GetForwardingCookie(cookieHeaders);
 
@@ -144,7 +137,7 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
 
         // 本人確認の結果（同じ Cookie）を再利用する。本人・テナントが一致しなければ SessionLink が Failed にする
         var session = new SessionResult(SessionCheck.Verified, identity.UserId, identity.LoginId, identity.TenantId) { DeptId = identity.DeptId };
-        var outcome = await _client.EvaluateLoginPolicyAsync(cookieHeaders, tenantId, session, _rules, trustedClientIp, cancellationToken).ConfigureAwait(false);
+        var outcome = await _client.EvaluateLoginAccessAsync(cookieHeaders, tenantId, session, _rules, trustedClientIp, cancellationToken).ConfigureAwait(false);
         if (outcome.Membership is not MembershipCheck.Found)
         {
             // 所属を取れなかったときも、拒否側（現在の挙動と同じ）
