@@ -1,5 +1,6 @@
-using System.Globalization;
+﻿using System.Globalization;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Links;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Trash;
 
@@ -195,67 +196,48 @@ public static class SiteInspector
     private static List<InspectionFinding> InvalidPrincipals(
         InspectionInput input, IReadOnlyDictionary<long, SiteNode> byId, IReadOnlyDictionary<long, int> inheritorCount)
     {
-        var depts = input.Depts.ToDictionary(d => d.DeptId);
-        var groups = input.Groups.ToDictionary(g => g.GroupId);
-        var users = input.Users.ToDictionary(u => u.UserId);
+        // 権限の持ち主のサイトの行だけを見る（承継しているサイトは、持ち主の行をそのまま使う）。検出は、レイヤーと共通
+        var rows = input.Permissions.Where(r => byId.ContainsKey(r.ReferenceId)).OrderBy(r => r.ReferenceId);
         var found = new List<InspectionFinding>();
-        foreach (var row in input.Permissions.OrderBy(r => r.ReferenceId))
+        foreach (var p in InvalidPrincipalDetector.Detect(rows, input.Depts, input.Groups, input.Users))
         {
-            // 権限の持ち主のサイトの行だけを見る（承継しているサイトは、持ち主の行をそのまま使う）
-            if (!byId.TryGetValue(row.ReferenceId, out var site) || row.UserId == -1)
-            {
-                continue;
-            }
-
-            var problem = Problem(row, depts, groups, users);
-            if (problem is null)
-            {
-                continue;
-            }
-
+            var site = byId[p.SiteId];
             var inheritors = inheritorCount.GetValueOrDefault(site.SiteId);
-            var detail = $"{problem.Value.Text}（権限: {PermissionBits.Describe(row.PermissionType)}）";
+            var detail = $"{ProblemText(p)}（権限: {PermissionBits.Describe(p.PermissionType)}）";
             if (inheritors > 0)
             {
                 detail += $"。承継している {inheritors} 件のサイトにも及ぶ";
             }
 
-            found.Add(new InspectionFinding(site.SiteId, site.Title, problem.Value.Reason, detail));
+            found.Add(new InspectionFinding(site.SiteId, site.Title, ProblemReason(p.State), detail));
         }
 
         return found;
     }
 
-    private static (string Reason, string Text)? Problem(
-        PermissionRow row,
-        Dictionary<int, DeptInfo> depts,
-        Dictionary<int, GroupInfo> groups,
-        Dictionary<int, UserInfo> users)
+    private static string ProblemReason(InvalidState state) => state switch
     {
-        if (row.UserId > 0)
-        {
-            return users.TryGetValue(row.UserId, out var user)
-                ? user.Disabled ? (InspectionReasons.Disabled, $"ユーザー「{user.Name}（{user.LoginId}）」が無効") : null
-                : (InspectionReasons.Missing, $"ユーザー（ID {row.UserId}）が存在しない・削除済み");
-        }
+        InvalidState.Missing => InspectionReasons.Missing,
+        InvalidState.Disabled => InspectionReasons.Disabled,
+        _ => InspectionReasons.NoTarget,
+    };
 
-        if (row.GroupId > 0)
+    private static string ProblemText(InvalidPermission p)
+    {
+        var label = p.Kind switch
         {
-            return groups.TryGetValue(row.GroupId, out var group)
-                ? group.Disabled ? (InspectionReasons.Disabled, $"グループ「{group.GroupName}」が無効") : null
-                : (InspectionReasons.Missing, $"グループ（ID {row.GroupId}）が存在しない・削除済み");
-        }
-
-        if (row.DeptId > 0)
+            PrincipalKind.User => "ユーザー",
+            PrincipalKind.Group => "グループ",
+            PrincipalKind.Dept => "組織",
+            _ => string.Empty,
+        };
+        return p.State switch
         {
-            return depts.TryGetValue(row.DeptId, out var dept)
-                ? dept.Disabled ? (InspectionReasons.Disabled, $"組織「{dept.DeptName}」が無効") : null
-                : (InspectionReasons.Missing, $"組織（ID {row.DeptId}）が存在しない・削除済み");
-        }
-
-        return (InspectionReasons.NoTarget, "権限の対象（組織・グループ・利用者）が指定されていない");
+            InvalidState.Missing => $"{label}（ID {p.PrincipalId}）が存在しない・削除済み",
+            InvalidState.Disabled => $"{label}「{p.Name}」が無効",
+            _ => "権限の対象（組織・グループ・利用者）が指定されていない",
+        };
     }
-
     /// <summary>リンク切れの内容。ゴミ箱にあるリンク先は、削除前のタイトル・削除した時刻と利用者も添える。</summary>
     private static string BrokenLinkText(BrokenLink b, string reason)
     {
