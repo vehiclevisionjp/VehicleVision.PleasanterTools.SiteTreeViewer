@@ -107,6 +107,23 @@ internal sealed class PleasanterSql
         + " {tenantAnd}",
         tenant: false).TrimEnd();
 
+    /// <summary>
+    /// レコード単位の権限。<c>Permissions.ReferenceId</c> を <c>Items</c>（<c>ReferenceType</c> が <c>Sites</c> 以外 = レコード）に結合し、
+    /// サイトごとに集計する（<c>Items</c> にテナントの列は無いので、<c>Sites</c> で絞る）。
+    /// </summary>
+    public string RecordPermissionSummaries => RecordSummary("Items");
+
+    /// <summary>ゴミ箱のレコードの権限（<c>Items_deleted</c>）。</summary>
+    public string TrashedRecordPermissionSummaries => RecordSummary("Items_deleted");
+
+    private string RecordSummary(string itemsTable) => Select(
+        "SELECT i.[SiteId], COUNT(DISTINCT p.[ReferenceId]) AS [RecordCount], COUNT(1) AS [PermissionCount], "
+        + "COUNT(CASE WHEN p.[UserId] = -1 THEN 1 END) AS [AllUsersCount] "
+        + "FROM {Permissions} p INNER JOIN {" + itemsTable + "} i ON i.[ReferenceId] = p.[ReferenceId] AND i.[ReferenceType] <> 'Sites' "
+        + "INNER JOIN {Sites} s ON s.[SiteId] = i.[SiteId] {tenantS} GROUP BY i.[SiteId] ORDER BY i.[SiteId]",
+        tenant: false,
+        tenantAlias: "s");
+
     private string Table(string name) =>
         SqlDialect.Quote(_provider, _schema) + "." + SqlDialect.Quote(_provider, name);
 
@@ -130,5 +147,5 @@ internal sealed class PleasanterSql
     }
 
     private static readonly string[] TableNames =
-        ["Sites", "Sites_deleted", "Permissions", "Depts", "Groups", "GroupMembers", "GroupChildren", "Users", "Tenants"];
+        ["Sites", "Sites_deleted", "Items", "Items_deleted", "Permissions", "Depts", "Groups", "GroupMembers", "GroupChildren", "Users", "Tenants"];
 }
