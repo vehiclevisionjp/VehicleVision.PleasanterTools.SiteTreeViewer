@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/sitetree.css">
   <link rel="stylesheet" href="css/access.css">
   <link rel="stylesheet" href="css/usage.css">
+  <link rel="stylesheet" href="css/org.css">
   <link rel="stylesheet" href="css/permissions-edit.css">
   <link rel="stylesheet" href="css/inherit.css">
   <link rel="stylesheet" href="css/move.css">
@@ -125,6 +126,11 @@
         <div><h1>利用者の使用状況</h1><p class="vv-page-description">ログインの記録（最終ログイン・回数）、ロック、無効、パスワードの期限、二要素認証を、利用者と組織ごとに出します。「ログインの記録がない」は、使っていないことを意味しません。</p></div>
       </div>
       <div id="usage"></div>
+    <section id="view-org" class="stv-view" aria-label="組織・グループ" hidden>
+      <div class="vv-page-head">
+        <div><h1>組織・グループ</h1><p class="vv-page-description">テナント → 組織 → 所属する利用者と、テナント → グループ → 構成員（入れ子）を、ツリーで見ます。ノードを開くと、中身をその場で読み込みます。無効なものは薄く表示し、記号を付けます。</p></div>
+      </div>
+      <div id="org"></div>
     </section>
 
     <section id="view-snapshot" class="stv-view" aria-label="スナップショット" hidden>

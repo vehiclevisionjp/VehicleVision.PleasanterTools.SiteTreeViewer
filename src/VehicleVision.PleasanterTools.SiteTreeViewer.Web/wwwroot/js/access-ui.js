@@ -103,6 +103,15 @@ export function initAccess({ getJson, esc, openSite }) {
   }
 
   return {
+    // 組織・グループのビューから、対象を選んだ状態で開く
+    async open(type, id) {
+      await ensure();
+      ui.type = type;
+      ui.id = String(id);
+      ui.kind = '';
+      ui.query = '';
+      await select();
+    },
     async show() {
       await ensure();
       draw();
