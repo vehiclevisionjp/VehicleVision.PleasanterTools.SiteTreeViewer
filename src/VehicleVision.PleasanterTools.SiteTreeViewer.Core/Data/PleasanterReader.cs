@@ -7,7 +7,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// <summary>
 /// Pleasanter の DB を読む実装。呼び出しごとに接続を開き、<b>読み取り専用のトランザクション</b>の中で SELECT だけを発行する。
 /// </summary>
-public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader, ISitePublishReader, ISiteScriptReader, ISiteApiCountReader, IRecordPermissionReader, IColumnAccessReader, ISiteStateReader, ISiteStampReader, ISiteSettingsPresenceReader, ISiteAggregateReader, IUserUsageReader, IOrgTreeReader
+public sealed partial class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader, ISitePublishReader, ISiteScriptReader, ISiteApiCountReader, ISiteVolumeReader, IRecordPermissionReader, IColumnAccessReader, ISiteStateReader, ISiteStampReader, ISiteSettingsPresenceReader, ISiteAggregateReader, IUserUsageReader, IOrgTreeReader
 {
     private readonly DbConnectionFactory _factory;
     private readonly PleasanterSql _sql;
