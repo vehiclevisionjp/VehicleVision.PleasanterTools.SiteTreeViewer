@@ -116,5 +116,13 @@ export function initAccess({ getJson, esc, openSite }) {
       await ensure();
       draw();
     },
+    /** 利用者の使用状況のビューから、その利用者の逆引きを開く。 */
+    async showUser(userId) {
+      await ensure();
+      ui.type = 'user';
+      ui.id = String(userId);
+      ui.kind = '';
+      await select();
+    },
   };
 }

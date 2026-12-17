@@ -8,6 +8,7 @@ using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Views;
 using VehicleVision.PleasanterTools.Core.Data;
 using VehicleVision.PleasanterTools.Core.Web;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Access;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Usage;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Org;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Tenants;
@@ -247,7 +248,7 @@ app.UseStaticFiles();
 
 var api = app.MapGroup("/api");
 
-api.MapGet("/views", () => ViewCatalog.All.Where(v => v.Available).OrderBy(v => v.Order));
+api.MapGet("/views", () => ViewCatalog.All.Where(v => v.Available && (auth.Enabled || !v.RequiresAuth)).OrderBy(v => v.Order));
 
 api.MapGet("/layers", (LayerRegistry layers) => layers.Definitions);
 
@@ -255,6 +256,11 @@ api.MapGet("/layers", (LayerRegistry layers) => layers.Definitions);
 api.MapGet("/tenants", (HttpContext http, PleasanterReader baseReader, CancellationToken ct) =>
     TenantScope.ListAsync(http, options, auth, baseReader, ct));
 api.MapAccess();
+if (auth.Enabled)
+{
+    // 利用者の使用状況は、個人の行動の情報なので、認証が有効なときだけ登録する（Issue #94）
+    api.MapUsage();
+}
 api.MapOrg();
 
 // 書き込みの共通の経路。有効なときだけ登録する（無効なら、下の MapFallback の 404 になり、既存の動作は変わらない）
