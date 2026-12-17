@@ -7,7 +7,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// <summary>
 /// Pleasanter の DB を読む実装。呼び出しごとに接続を開き、<b>読み取り専用のトランザクション</b>の中で SELECT だけを発行する。
 /// </summary>
-public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader, ISitePublishReader, IColumnAccessReader
+public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader, ISitePublishReader, ISiteScriptReader, IRecordPermissionReader, IColumnAccessReader
 {
     private readonly DbConnectionFactory _factory;
     private readonly PleasanterSql _sql;
@@ -64,9 +64,29 @@ public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReade
     public Task<IReadOnlyList<SitePublish>> GetSitePublishAsync(CancellationToken cancellationToken) =>
         QueryAsync<SitePublish>(_sql.SitePublish, null, cancellationToken);
 
+    public async Task<IReadOnlyList<RecordPermissionSummary>> GetRecordPermissionSummariesAsync(CancellationToken cancellationToken) =>
+        ToSummaries(await QueryAsync<RecordPermissionRow>(_sql.RecordPermissionSummaries, null, cancellationToken));
+
+    public async Task<IReadOnlyList<RecordPermissionSummary>> GetTrashedRecordPermissionSummariesAsync(CancellationToken cancellationToken) =>
+        ToSummaries(await QueryAsync<RecordPermissionRow>(_sql.TrashedRecordPermissionSummaries, null, cancellationToken));
+
+    // COUNT の型は DB で異なる（SQL Server は int、他は bigint）ため、プロパティ経由で long に揃える。
+    private static IReadOnlyList<RecordPermissionSummary> ToSummaries(IReadOnlyList<RecordPermissionRow> rows) =>
+        rows.Select(r => new RecordPermissionSummary(r.SiteId, r.RecordCount, r.PermissionCount, r.AllUsersCount)).ToList();
+
+    private sealed class RecordPermissionRow
+    {
+        public long SiteId { get; set; }
+        public long RecordCount { get; set; }
+        public long PermissionCount { get; set; }
+        public long AllUsersCount { get; set; }
+    }
+
     public Task<IReadOnlyList<SiteSettingsRaw>> GetLinkCandidatesAsync(CancellationToken cancellationToken) =>
         QueryAsync<SiteSettingsRaw>(_sql.LinkCandidates, null, cancellationToken);
 
+    public Task<IReadOnlyList<SiteSettingsRaw>> GetScriptCandidatesAsync(CancellationToken cancellationToken) =>
+        QueryAsync<SiteSettingsRaw>(_sql.ScriptCandidates, null, cancellationToken);
     public Task<IReadOnlyList<SiteSettingsRaw>> GetColumnAccessCandidatesAsync(CancellationToken cancellationToken) =>
         QueryAsync<SiteSettingsRaw>(_sql.ColumnAccessCandidates, null, cancellationToken);
 

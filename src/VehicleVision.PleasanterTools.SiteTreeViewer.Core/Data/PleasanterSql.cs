@@ -88,6 +88,12 @@ internal sealed class PleasanterSql
         + "AND ([SiteSettings] LIKE '%\"Links\"%' OR [SiteSettings] LIKE '%![%' ESCAPE '!') {tenantAnd} ORDER BY [SiteId]",
         tenant: false);
 
+    /// <summary>スクリプト・サーバースクリプトの候補。<c>"Scripts"</c>・<c>"ServerScripts"</c> のキーを含む設定だけを読む（<c>LIKE</c> は 3 方言で同じ意味）。</summary>
+    public string ScriptCandidates => Select(
+        "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
+        + "WHERE ([SiteSettings] LIKE '%\"Scripts\"%' OR [SiteSettings] LIKE '%\"ServerScripts\"%') {tenantAnd} ORDER BY [SiteId]",
+        tenant: false);
+
     /// <summary>項目（列）の権限の設定（<c>Create・Read・UpdateColumnAccessControls</c>）の名前を含むサイトの設定だけを読む。方言差のない <c>LIKE</c>（特殊文字なし）。</summary>
     public string ColumnAccessCandidates => Select(
         "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
@@ -106,6 +112,23 @@ internal sealed class PleasanterSql
             : "[SiteId] IN @ids")
         + " {tenantAnd}",
         tenant: false).TrimEnd();
+
+    /// <summary>
+    /// レコード単位の権限。<c>Permissions.ReferenceId</c> を <c>Items</c>（<c>ReferenceType</c> が <c>Sites</c> 以外 = レコード）に結合し、
+    /// サイトごとに集計する（<c>Items</c> にテナントの列は無いので、<c>Sites</c> で絞る）。
+    /// </summary>
+    public string RecordPermissionSummaries => RecordSummary("Items");
+
+    /// <summary>ゴミ箱のレコードの権限（<c>Items_deleted</c>）。</summary>
+    public string TrashedRecordPermissionSummaries => RecordSummary("Items_deleted");
+
+    private string RecordSummary(string itemsTable) => Select(
+        "SELECT i.[SiteId], COUNT(DISTINCT p.[ReferenceId]) AS [RecordCount], COUNT(1) AS [PermissionCount], "
+        + "COUNT(CASE WHEN p.[UserId] = -1 THEN 1 END) AS [AllUsersCount] "
+        + "FROM {Permissions} p INNER JOIN {" + itemsTable + "} i ON i.[ReferenceId] = p.[ReferenceId] AND i.[ReferenceType] <> 'Sites' "
+        + "INNER JOIN {Sites} s ON s.[SiteId] = i.[SiteId] {tenantS} GROUP BY i.[SiteId] ORDER BY i.[SiteId]",
+        tenant: false,
+        tenantAlias: "s");
 
     private string Table(string name) =>
         SqlDialect.Quote(_provider, _schema) + "." + SqlDialect.Quote(_provider, name);
@@ -130,5 +153,5 @@ internal sealed class PleasanterSql
     }
 
     private static readonly string[] TableNames =
-        ["Sites", "Sites_deleted", "Permissions", "Depts", "Groups", "GroupMembers", "GroupChildren", "Users", "Tenants"];
+        ["Sites", "Sites_deleted", "Items", "Items_deleted", "Permissions", "Depts", "Groups", "GroupMembers", "GroupChildren", "Users", "Tenants"];
 }

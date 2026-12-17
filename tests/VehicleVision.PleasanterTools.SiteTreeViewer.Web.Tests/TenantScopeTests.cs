@@ -36,6 +36,7 @@ public sealed class TenantScopeTests
     [InlineData("/api/layers/inspection?tenantId=2")]
     [InlineData("/api/layers/inheritimpact?tenantId=2")]
     [InlineData("/api/layers/invalidprincipal?tenantId=2")]
+    [InlineData("/api/layers/recordperm?tenantId=2")]
     [InlineData("/api/inspection?tenantId=2")]
     [InlineData("/api/links?tenantId=2")]
     [InlineData("/api/export/sites?tenantId=2")]
