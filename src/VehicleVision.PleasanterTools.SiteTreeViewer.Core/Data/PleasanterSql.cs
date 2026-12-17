@@ -88,6 +88,12 @@ internal sealed class PleasanterSql
         + "AND ([SiteSettings] LIKE '%\"Links\"%' OR [SiteSettings] LIKE '%![%' ESCAPE '!') {tenantAnd} ORDER BY [SiteId]",
         tenant: false);
 
+    /// <summary>スクリプト・サーバースクリプトの候補。<c>"Scripts"</c>・<c>"ServerScripts"</c> のキーを含む設定だけを読む（<c>LIKE</c> は 3 方言で同じ意味）。</summary>
+    public string ScriptCandidates => Select(
+        "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
+        + "WHERE ([SiteSettings] LIKE '%\"Scripts\"%' OR [SiteSettings] LIKE '%\"ServerScripts\"%') {tenantAnd} ORDER BY [SiteId]",
+        tenant: false);
+
     /// <summary>
     /// ゴミ箱（<c>Sites_deleted</c>）にあるサイトの検索。指した ID だけを引き、列は判別と表示に要るものに限る
     /// （<c>Updator</c> = 削除した利用者、<c>UpdatedTime</c> = 削除した時刻。本文・設定の JSON は読まない）。テナントで絞る。

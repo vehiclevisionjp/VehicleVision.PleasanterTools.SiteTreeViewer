@@ -28,6 +28,9 @@ public sealed class LayerContext
 
     public Task<IReadOnlyList<SitePublish>> PublishAsync(CancellationToken ct) => Once("publish", () => PublishReader().GetSitePublishAsync(ct));
 
+    public Task<IReadOnlyList<SiteSettingsRaw>> ScriptCandidatesAsync(CancellationToken ct) =>
+        Once("scripts", () => (_reader as ISiteScriptReader ?? throw new InvalidOperationException("The reader cannot read the scripts.")).GetScriptCandidatesAsync(ct));
+
     public Task<IReadOnlyList<DeptInfo>> DeptsAsync(CancellationToken ct) => Once("depts", () => _reader.GetDeptsAsync(ct));
 
     public Task<IReadOnlyList<GroupInfo>> GroupsAsync(CancellationToken ct) => Once("groups", () => _reader.GetGroupsAsync(ct));

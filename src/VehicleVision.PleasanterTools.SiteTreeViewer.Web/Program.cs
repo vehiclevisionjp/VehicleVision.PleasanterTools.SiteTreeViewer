@@ -129,6 +129,7 @@ builder.Services.AddSiteTreeViewerLayers();
 builder.Services.AddLayer<InheritImpactLayer>();
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.InvalidPrincipalLayer>();
 builder.Services.AddLayer<PermissionDiffLayer>();
+builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.ScriptLayer>();
 builder.Services.AddSiteTreeViewerWrite(writeOptions, auth);
 builder.Services.AddWriteOperation<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing.Operations.SitePermissionsOperation>();
 builder.Services.AddWriteOperation<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing.Operations.InheritPermissionOperation>();
