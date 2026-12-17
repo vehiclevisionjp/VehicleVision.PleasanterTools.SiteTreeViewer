@@ -2,6 +2,7 @@
 // 新しいレイヤーは registerLayer を 1 回呼ぶだけ（ベースのツリーは触らない。_documents/レイヤーの足し方.md）。
 
 import { exposureLayer } from './exposure.mjs';
+import { scriptLayer } from './scripts.mjs';
 
 const registry = new Map();
 
@@ -61,6 +62,7 @@ registerLayer({
   legend: [{ icon: 'key', text: '「権限 N」＝ 独自の権限の行数。クリックで中身を詳細欄に出す' }],
 });
 registerLayer(exposureLayer);
+registerLayer(scriptLayer);
 registerLayer({
   id: 'access',
   legend: [
