@@ -1,6 +1,5 @@
 using System.Net;
 using VehicleVision.PleasanterTools.SessionLink;
-using PleasanterSsoOptions = VehicleVision.PleasanterTools.Core.Web.PleasanterSsoOptions;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 
@@ -61,73 +60,42 @@ internal interface IPleasanterIdentityVerifier
     /// <param name="trustedClientIp">信頼できるプロキシ経由で確定した利用者の IP（Pleasanter の IP 制限のため）。</param>
     Task<PleasanterVerification> VerifyAsync(IEnumerable<string> cookieHeaders, IPAddress? trustedClientIp, CancellationToken cancellationToken);
 
-    /// <summary>許可した組織・グループ（<see cref="PleasanterSsoOptions.AllowedDeptIds"/>・<c>AllowedGroupIds</c>）に所属しているかを確かめる。</summary>
+    /// <summary>許可した組織・グループ（<see cref="PleasanterLoginSettings.AllowedDeptIds"/>・<c>AllowedGroupIds</c>）に所属しているかを確かめる。</summary>
     Task<PleasanterMembershipVerdict> CheckMembershipAsync(
         IEnumerable<string> cookieHeaders, int tenantId, VerifiedPleasanterUser identity, IPAddress? trustedClientIp, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// SessionLink（<c>PleasanterSsoClient</c>）による本人確認。環境変数の設定（Core.Web の <see cref="PleasanterSsoOptions"/>）を、
-/// SessionLink の設定へ写す変換は <see cref="ToSessionLinkOptions"/> の 1 か所だけ。
+/// SessionLink（<c>PleasanterSsoClient</c>）による本人確認。設定は <see cref="PleasanterLoginSettings"/>
+/// （本人確認の項目は、SessionLink の <c>PleasanterSsoOptions</c> をそのまま使う）。
 /// </summary>
 internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier, IDisposable
 {
-    /// <summary>
-    /// SessionLink が転送しない Cookie。Core.Web の既定の転送の指定には入っているが、認証には要らないので写さない
-    /// （<c>Pleasanter_SessionGuid</c> は、SessionLink の規則で、認証の確認にも書き込みにも転送しない）。
-    /// </summary>
-    internal const string UnforwardedCookieName = "Pleasanter_SessionGuid";
-
-    private readonly PleasanterSsoOptions _options;
+    private readonly PleasanterLoginSettings _settings;
     private readonly PleasanterSsoClient? _client;
     private readonly LoginPolicyRules _rules;
 
-    public SessionLinkIdentityVerifier(PleasanterSsoOptions options)
-        : this(options, null)
+    public SessionLinkIdentityVerifier(PleasanterLoginSettings settings)
+        : this(settings, null)
     {
     }
 
+    /// <param name="settings">方式 1 の設定。</param>
     /// <param name="handler">テスト用の差し替え（Pleasanter への HTTP の代役）。</param>
-    internal SessionLinkIdentityVerifier(PleasanterSsoOptions options, HttpMessageHandler? handler)
+    internal SessionLinkIdentityVerifier(PleasanterLoginSettings settings, HttpMessageHandler? handler)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        _options = options;
-        _rules = ToRules(options);
+        ArgumentNullException.ThrowIfNull(settings);
+        _settings = settings;
+        _rules = ToRules(settings);
         // 無効のときは、接続先が無いので、クライアントを作らない（呼ばれても何も問い合わせない）
-        _client = options.Enabled && options.InternalBaseUrl is not null ? new PleasanterSsoClient(ToSessionLinkOptions(options), handler) : null;
-    }
-
-    /// <summary>
-    /// 設定の写し。<b>写せないもの</b>: ① Cookie の名前の前方一致の指定は、完全一致の名前と、その分割（<c>C1</c>…）になる。
-    /// ② <c>Pleasanter_SessionGuid</c> は転送しない。③ 問い合わせ全体の時間切れは、本人確認と所属の確認のそれぞれに掛かる。
-    /// ④ ログイン・ログアウトの URL、未登録の利用者の扱い、再検証の間隔、ボタンの文言は、本アプリの画面・結び付けの設定で、写す先が無い。
-    /// </summary>
-    internal static SessionLink.PleasanterSsoOptions ToSessionLinkOptions(PleasanterSsoOptions options)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-        var names = options.CookieNamePrefixes
-            .Where(name => !string.Equals(name, UnforwardedCookieName, StringComparison.OrdinalIgnoreCase))
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-        var baseUrl = options.InternalBaseUrl ?? throw new InvalidOperationException("The internal Pleasanter URL is not set.");
-        return new SessionLink.PleasanterSsoOptions
-        {
-            BaseUrl = baseUrl,
-            CookieName = names.Length > 0 ? names[0] : ".AspNetCore.Cookies",
-            AdditionalCookieNames = names.Length > 1 ? names[1..] : [],
-            Timeout = options.Timeout,
-            // Core.Web も http を許していた（内部 URL は運用者が決める）。写すと http のときだけ許す
-            AllowInternalHttp = string.Equals(baseUrl.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase),
-            // 200 でも JSON ではない応答と、TenantId の無い応答を拒否する（Core.Web と同じ厳格さ）
-            StrictVerification = true,
-        };
+        _client = settings.Enabled && settings.Verification is { } verification ? new PleasanterSsoClient(verification, handler) : null;
     }
 
     /// <summary>許可する組織・グループの ID を、ログイン規則へ。どちらかに該当すれば許可、どれにも該当しなければ拒否（現在の挙動と同じ）。</summary>
-    internal static LoginPolicyRules ToRules(PleasanterSsoOptions options) => new()
+    internal static LoginPolicyRules ToRules(PleasanterLoginSettings settings) => new()
     {
-        Departments = options.AllowedDeptIds.ToDictionary(id => id, _ => LoginPolicyEffect.Allow),
-        Groups = options.AllowedGroupIds.ToDictionary(id => id, _ => LoginPolicyEffect.Allow),
+        Departments = settings.AllowedDeptIds.ToDictionary(id => id, _ => LoginPolicyEffect.Allow),
+        Groups = settings.AllowedGroupIds.ToDictionary(id => id, _ => LoginPolicyEffect.Allow),
     };
 
     public string? GetForwardingCookie(IEnumerable<string> cookieHeaders) => _client?.GetForwardingCookie(cookieHeaders);
@@ -169,7 +137,7 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
             return new(PleasanterMembershipStatus.Unavailable, "disabled");
         }
 
-        if (!_options.HasMembershipRestriction)
+        if (!_settings.HasMembershipRestriction)
         {
             return new(PleasanterMembershipStatus.Allowed, "ok");
         }
