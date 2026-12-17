@@ -4,6 +4,7 @@
 import { exposureLayer } from './exposure.mjs';
 import { scriptLayer } from './scripts.mjs';
 import { apiCountLayer } from './apicount.mjs';
+import { volumeLayer } from './volume.mjs';
 import { settingsPresenceLayer } from './settingspresence.mjs';
 import { aggregateLayer } from './aggregate.mjs';
 import { columnAccessLayer } from './columnaccess.mjs';
@@ -70,6 +71,7 @@ registerLayer({
 registerLayer(exposureLayer);
 registerLayer(scriptLayer);
 registerLayer(apiCountLayer);
+registerLayer(volumeLayer);
 registerLayer(settingsPresenceLayer);
 registerLayer(aggregateLayer);
 registerLayer(columnAccessLayer);

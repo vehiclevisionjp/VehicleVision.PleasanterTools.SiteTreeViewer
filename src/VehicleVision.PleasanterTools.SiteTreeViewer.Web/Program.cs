@@ -139,6 +139,7 @@ builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Laye
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.ColumnAccessLayer>();
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.SiteStateLayer>();
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.AggregateLayer>();
+builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.VolumeLayer>();
 builder.Services.AddSiteTreeViewerWrite(writeOptions, auth);
 builder.Services.AddWriteOperation<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing.Operations.SitePermissionsOperation>();
 builder.Services.AddWriteOperation<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Writing.Operations.InheritPermissionOperation>();

@@ -7,7 +7,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// PostgreSQL・SQL Server・MySQL に対応する。<b>SELECT しか書かない。</b>
 /// テンプレートの識別子は <c>[名前]</c> と書き、<see cref="SqlDialect.Format"/> で方言の引用符へ変換する。
 /// </summary>
-internal sealed class PleasanterSql
+internal sealed partial class PleasanterSql
 {
     private readonly DatabaseProvider _provider;
     private readonly string _schema;

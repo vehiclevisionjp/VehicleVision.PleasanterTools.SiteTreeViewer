@@ -146,8 +146,7 @@ function renderViews(views) {
 function route() {
   const view = location.hash.replace('#', '') || 'tree';
   const usageAvailable = view === 'usage' && document.querySelector('#views a[data-view="usage"]') !== null;
-  const name = view === 'inspection' || view === 'er' || view === 'access' || view === 'snapshot' || usageAvailable ? view : 'tree';
-  const name = view === 'inspection' || view === 'er' || view === 'access' || view === 'org' || view === 'snapshot' ? view : 'tree';
+  const name = view === 'inspection' || view === 'er' || view === 'access' || view === 'org' || view === 'snapshot' || usageAvailable ? view : 'tree';
   state.view = name;
   $('view-usage').hidden = name !== 'usage';
   $('view-tree').hidden = name !== 'tree';
@@ -871,6 +870,8 @@ const usage = initUsage({
     location.hash = '#access';
     route();
     access.showUser(userId);
+  },
+});
 const org = initOrg({
   getJson,
   esc,
