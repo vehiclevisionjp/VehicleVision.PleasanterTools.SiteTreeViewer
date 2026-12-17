@@ -178,8 +178,8 @@
       },
       "ITfoxtec.Identity.Saml2": {
         "type": "Transitive",
-        "resolved": "4.22.3",
-        "contentHash": "kEOCJpCDS9wQvPigLolKYGEu0aTG5lGDz0sBZ0U6Rwf93cruGQbNyWhkXB/dwnIw6h72CrSjTyFSD6jNkaZffA==",
+        "resolved": "4.23.1",
+        "contentHash": "N8VJ6FTtKE+s2c/v3ghsGtDAdyPaWSo0CTXXs0eylZueDqoQSqnOhKNy2y6aYOZ7BOm9egD8Yp8joYIx0z3b9Q==",
         "dependencies": {
           "Microsoft.Extensions.Http": "10.0.15",
           "Microsoft.IdentityModel.Tokens.Saml": "8.23.0",
@@ -189,10 +189,10 @@
       },
       "ITfoxtec.Identity.Saml2.MvcCore": {
         "type": "Transitive",
-        "resolved": "4.22.3",
-        "contentHash": "IrJhQ5rI7WCFL/ewTB6u7oKrrKlx+sT+SKtu1vArYmc//ZDbdG+F0rNHZy2jefI8oDjephVCJBlqMQ0otY0rjg==",
+        "resolved": "4.23.1",
+        "contentHash": "uJakp94j6+EtBaEe5E4RG3zP7psctrvg7GZrGVWTNssdyRC8w+NRkfrDPFzkdmeRd1OKSek4BebZyeMujHM9Ng==",
         "dependencies": {
-          "ITfoxtec.Identity.Saml2": "4.22.3",
+          "ITfoxtec.Identity.Saml2": "4.23.1",
           "Newtonsoft.Json": "13.0.4"
         }
       },
@@ -902,8 +902,8 @@
       "VehicleVision.PleasanterTools.SiteTreeViewer": {
         "type": "Project",
         "dependencies": {
-          "ITfoxtec.Identity.Saml2": "[4.22.3, )",
-          "ITfoxtec.Identity.Saml2.MvcCore": "[4.22.3, )",
+          "ITfoxtec.Identity.Saml2": "[4.23.1, )",
+          "ITfoxtec.Identity.Saml2.MvcCore": "[4.23.1, )",
           "VehicleVision.PleasanterTools.Core.Web": "[0.6.1, )",
           "VehicleVision.PleasanterTools.SessionLink": "[0.6.0, )",
           "VehicleVision.PleasanterTools.SiteTreeViewer.Core": "[0.1.0, )"
