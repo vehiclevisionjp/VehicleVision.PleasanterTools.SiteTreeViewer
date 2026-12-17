@@ -51,7 +51,7 @@ Core.Web が推移的に伴う依存（認証の第 2 段階、Issue #3 で追�
   Microsoft.Bcl.Memory 9.0.14・Microsoft.Bcl.TimeProvider 8.0.1 — MIT
   （参照日 2026-12-15。各パッケージの licenseExpression は nuspec で確認する）
 SAML（方式 3。認証の第 2 段階、Issue #13 で追加。Web プロジェクトの直接の依存。packages.lock.json）:
-  ITfoxtec.Identity.Saml2・ITfoxtec.Identity.Saml2.MvcCore 4.22.3 — BSD-3-Clause（寛容ライセンス）— https://www.nuget.org/packages/ITfoxtec.Identity.Saml2
+  ITfoxtec.Identity.Saml2・ITfoxtec.Identity.Saml2.MvcCore 4.23.1 — BSD-3-Clause（寛容ライセンス）— https://www.nuget.org/packages/ITfoxtec.Identity.Saml2
   Microsoft.IdentityModel.Tokens.Saml・Microsoft.IdentityModel.Xml 8.23.0 — MIT（Core.Web が伴う Microsoft.IdentityModel.* 8.2.0 を 8.23.0 へ上げる）
   Newtonsoft.Json 13.0.4 — MIT。System.ServiceModel.Primitives 10.1.0 — MIT
   （参照日 2026-12-15。各パッケージの licenseExpression は nuspec で確認）
