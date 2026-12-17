@@ -136,6 +136,21 @@ public sealed class InheritPermissionTests
     }
 
     [Fact]
+    public async Task 復活と切断のプレビューに_権限の行の違いを出す()
+    {
+        // 復活: 12 の実効の行（操作者 511・ボブ 1）と、10 の行（操作者 511・アリス 1）
+        var reconnect = await Plan("""{"siteId":12,"action":"reconnect","holderId":10}""");
+        Assert.Contains(reconnect.Notices, n => n.Contains("現在の実効の権限と新しい承継元の権限の違い") && n.Contains("現在の実効の権限だけ 1 件"));
+        Assert.Contains(reconnect.Notices, n => n.Contains("ボブ") && n.Contains("現在の実効の権限だけ"));
+        Assert.Contains(reconnect.Notices, n => n.Contains("アリス") && n.Contains("新しい承継元の権限だけ"));
+
+        // 切断: 11 は承継しているが、自分の行（ボブ 511）が残っている。複製される行（10 の行）との違いを出す
+        var disconnect = await Plan("""{"siteId":11,"action":"disconnect","mode":"copy"}""");
+        Assert.Contains(disconnect.Notices, n => n.Contains("使われていない自身の行と複製される行の違い"));
+        Assert.Contains(disconnect.Notices, n => n.Contains("ボブ") && n.Contains("使われていない自身の行だけ"));
+    }
+
+    [Fact]
     public async Task 復活_締め出し_承継元の承継_自分自身_変更なし_存在しない_権限の行が無いを止める()
     {
         var lockout = await Plan("""{"siteId":10,"action":"reconnect","holderId":14}""");
