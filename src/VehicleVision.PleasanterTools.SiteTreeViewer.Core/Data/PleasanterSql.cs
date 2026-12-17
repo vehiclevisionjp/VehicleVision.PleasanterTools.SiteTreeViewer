@@ -100,6 +100,17 @@ internal sealed class PleasanterSql
         + "WHERE [SiteSettings] LIKE '%ColumnAccessControls%' {tenantAnd} ORDER BY [SiteId]",
         tenant: false);
 
+    /// <summary>サイトの状態の列。設定の JSON は読まない（真偽値のリテラルを条件にしないので、3 方言で同じ）。</summary>
+    public string SiteStates => Select(
+        "SELECT [SiteId], [Ver], [LockedTime], [LockedUser], [EnableSsCache] FROM {Sites} {tenant} ORDER BY [SiteId]",
+        tenant: true);
+
+    /// <summary>状態に関わる設定（<c>AllowLockTable</c>・<c>HistoryOnGrid</c>）の名前を含むサイトの設定だけを読む。</summary>
+    public string SiteStateSettingsCandidates => Select(
+        "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} "
+        + "WHERE ([SiteSettings] LIKE '%\"AllowLockTable\"%' OR [SiteSettings] LIKE '%\"HistoryOnGrid\"%') {tenantAnd} ORDER BY [SiteId]",
+        tenant: false);
+
     /// <summary>
     /// ゴミ箱（<c>Sites_deleted</c>）にあるサイトの検索。指した ID だけを引き、列は判別と表示に要るものに限る
     /// （<c>Updator</c> = 削除した利用者、<c>UpdatedTime</c> = 削除した時刻。本文・設定の JSON は読まない）。テナントで絞る。
