@@ -100,6 +100,16 @@ internal sealed class PleasanterSql
         + "WHERE [SiteSettings] LIKE '%ColumnAccessControls%' {tenantAnd} ORDER BY [SiteId]",
         tenant: false);
 
+    /// <summary>設定の有無（エディタ・一覧・ビュー・通知・リマインダー・プロセス・ステータスコントロール・エクスポート）のキーを含む設定だけを読む。方言差のない <c>LIKE</c>（特殊文字なし）。</summary>
+    public string SettingsPresenceCandidates => Select(
+        "SELECT [SiteId], [Title], [ReferenceType], [SiteSettings] FROM {Sites} WHERE ("
+        + "[SiteSettings] LIKE '%\"EditorColumnHash\"%' OR [SiteSettings] LIKE '%\"Tabs\"%' OR [SiteSettings] LIKE '%\"Sections\"%' "
+        + "OR [SiteSettings] LIKE '%\"GridColumns\"%' OR [SiteSettings] LIKE '%\"FilterColumns\"%' OR [SiteSettings] LIKE '%\"TitleColumns\"%' "
+        + "OR [SiteSettings] LIKE '%\"Views\"%' OR [SiteSettings] LIKE '%\"Notifications\"%' OR [SiteSettings] LIKE '%\"Reminders\"%' "
+        + "OR [SiteSettings] LIKE '%\"Processes\"%' OR [SiteSettings] LIKE '%\"StatusControls\"%' OR [SiteSettings] LIKE '%\"Exports\"%'"
+        + ") {tenantAnd} ORDER BY [SiteId]",
+        tenant: false);
+
     /// <summary>
     /// ゴミ箱（<c>Sites_deleted</c>）にあるサイトの検索。指した ID だけを引き、列は判別と表示に要るものに限る
     /// （<c>Updator</c> = 削除した利用者、<c>UpdatedTime</c> = 削除した時刻。本文・設定の JSON は読まない）。テナントで絞る。
