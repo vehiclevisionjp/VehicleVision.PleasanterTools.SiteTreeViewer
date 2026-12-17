@@ -4,8 +4,11 @@
 import { exposureLayer } from './exposure.mjs';
 import { scriptLayer } from './scripts.mjs';
 import { apiCountLayer } from './apicount.mjs';
+import { settingsPresenceLayer } from './settingspresence.mjs';
 import { aggregateLayer } from './aggregate.mjs';
 import { columnAccessLayer } from './columnaccess.mjs';
+import { siteStateLayer } from './sitestate.mjs';
+import { stampLayer } from './stamp.mjs';
 
 const registry = new Map();
 
@@ -67,8 +70,11 @@ registerLayer({
 registerLayer(exposureLayer);
 registerLayer(scriptLayer);
 registerLayer(apiCountLayer);
+registerLayer(settingsPresenceLayer);
 registerLayer(aggregateLayer);
 registerLayer(columnAccessLayer);
+registerLayer(siteStateLayer);
+registerLayer(stampLayer);
 registerLayer({
   id: 'access',
   legend: [
