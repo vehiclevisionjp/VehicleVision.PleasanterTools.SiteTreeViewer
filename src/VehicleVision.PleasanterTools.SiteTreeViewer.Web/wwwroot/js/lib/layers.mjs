@@ -3,6 +3,7 @@
 
 import { exposureLayer } from './exposure.mjs';
 import { scriptLayer } from './scripts.mjs';
+import { apiCountLayer } from './apicount.mjs';
 import { columnAccessLayer } from './columnaccess.mjs';
 import { stampLayer } from './stamp.mjs';
 
@@ -65,6 +66,7 @@ registerLayer({
 });
 registerLayer(exposureLayer);
 registerLayer(scriptLayer);
+registerLayer(apiCountLayer);
 registerLayer(columnAccessLayer);
 registerLayer(stampLayer);
 registerLayer({
