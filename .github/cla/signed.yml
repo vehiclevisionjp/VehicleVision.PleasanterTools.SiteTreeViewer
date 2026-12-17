@@ -9,4 +9,8 @@
 #     note: 法人名・受領日・社内の管理番号など（法人の署名者の権限をメールで確認した場合。メールの内容は書かない）
 #
 # 一覧から外しても、それ以前の貢献に対する許諾は有効（CLA.md の 2.1）。
-signatories: []
+signatories:
+  - login: pmc-ko
+    signed: 2026-12-17
+    type: corporate
+    note: "株式会社ピー・エム・シー。Core・DotNetClient・SessionLink の署名者と同じ。署名者本人（管理者）の指示で、このツールについて追記。"
