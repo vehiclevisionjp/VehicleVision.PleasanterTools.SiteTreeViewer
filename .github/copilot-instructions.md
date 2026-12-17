@@ -38,6 +38,13 @@ Pleasanter の DB を読み取り専用で読み、サイトツリーと権限�
 - 新しい SQL は、**PostgreSQL・SQL Server・MySQL の 3 方言**で動くこと。真偽値・引用符・並び順・`COUNT` などの違いに注意し、設定したテナントの範囲を守る。
 - 新しいレイヤーは [レイヤーの足し方](../_documents/レイヤーの足し方.md) と [点検ビュー](../_documents/点検ビュー.md) に沿う。**定義**（何を印とし、何を印としないか）を、Pleasanter 1.5.11.0 のソース（`bash scripts/sync-reference.sh` で取得）で確かめ、根拠（コミット SHA・参照日）とともに `_documents/` に書く。迷う点は、安全側で決め、Issue にコメントで根拠を残す。
 
+### 共通部品の使い分け
+
+- **Pleasanter の Web API の呼び出しは、DotNetClient を最優先で使う。** 自前の `HttpClient` での呼び出しを、新しく作らない（現在、API の呼び出しは `Core/Writing/DotNetWriteClient.cs` が DotNetClient を包む 1 か所にある）。
+- **DotNetClient に足りない機能が出たら、DotNetClient に追加して対応する。** DotNetClient のリポジトリに Issue を起こし、追加してから使う。やむを得ず SiteTreeViewer 側で回避するときは、その旨と Issue の番号を、コードのコメントに残す。
+- **API 以外の共通の機能（DB の読み取り、認証の部品、設定、ログなど）は、Core で対応する。** SiteTreeViewer の中に、ほかのツールでも要りそうな部品を作らない。Core の公開 API・認証・暗号の変更は、レビューを待つ。
+- Pleasanter のログインの確認（SSO）は、SessionLink を使う（Core.Web の同等の部品は使わない）。
+
 ### 画面の文言
 
 - アプリの画面の文言は**書き言葉**（「〜です」「〜しました」。口語の「〜している」「〜した。」は使わない）。ER ビューの「箱」は使わず「サイト」と書く。アイコン中心にし、**色だけに頼らない**。
