@@ -133,6 +133,7 @@ builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Laye
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.ScriptLayer>();
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.ApiCountLayer>();
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.StampLayer>();
+builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.SettingsPresenceLayer>();
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.ColumnAccessLayer>();
 builder.Services.AddLayer<VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers.SiteStateLayer>();
 builder.Services.AddSiteTreeViewerWrite(writeOptions, auth);
