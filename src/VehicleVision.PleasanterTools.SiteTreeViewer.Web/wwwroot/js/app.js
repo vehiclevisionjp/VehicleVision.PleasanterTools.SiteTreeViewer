@@ -17,6 +17,7 @@ import { initInherit } from './inherit-ui.js';
 import './lib/inherit-impact-layer.mjs';
 import './lib/permission-diff-layer.mjs';
 import { isOptionalLayer, siteOptions } from './lib/layer-params.mjs';
+import { encodeLayers, decodeLayers, replaceLayersInSearch } from './lib/layer-url.mjs';
 import { initMove } from './move-ui.js';
 import { INVALID_LAYER_ID, editButtonHtml, isOwnSection } from './lib/invalid.mjs';
 import { diffLayerResult } from './lib/snapshot-diff.mjs';
@@ -108,6 +109,7 @@ async function boot() {
     fit();
     setStatus(tree.sites.length === 0 ? 'サイトがありません' : '');
     bindEvents();
+    await restoreLayersFromUrl();
     route();
   } catch (error) {
     setStatus(`読み込みに失敗しました: ${error.message}`, true);
@@ -255,7 +257,36 @@ async function loadLayer(entry) {
   }
 }
 
+// レイヤーの組み合わせを、アドレスバーの URL（クエリ）へ保存する。復元が済むまでは書かない（起動時に空で上書きしないため）
+let urlSyncReady = false;
+
+function syncLayersToUrl() {
+  if (!urlSyncReady) {
+    return;
+  }
+  const search = replaceLayersInSearch(location.search, encodeLayers(state.active, state.layerDefs));
+  if (search !== location.search) {
+    history.replaceState(null, '', `${location.pathname}${search}${location.hash}`);
+  }
+}
+
+async function restoreLayersFromUrl() {
+  const entries = decodeLayers(location.search, state.layerDefs).map((w) => ({
+    entry: { id: w.id, params: w.params, result: null, loading: false },
+    def: state.layerDefs.find((d) => d.id === w.id),
+  }));
+  state.active.push(...entries.map((e) => e.entry));
+  if (entries.some((e) => e.def.parameters.length > 0)) {
+    await ensureUsers();
+  }
+  urlSyncReady = true;
+  refreshLayers();
+  const ready = entries.filter((e) => e.def.parameters.every((p) => p.required === false || e.entry.params[p.name] !== undefined));
+  await Promise.all(ready.map((e) => loadLayer(e.entry)));
+}
+
 function refreshLayers() {
+  syncLayersToUrl();
   for (const b of document.querySelectorAll('.stv-layer-btn')) {
     b.setAttribute('aria-pressed', String(state.active.some((l) => l.id === b.dataset.layer)));
   }
