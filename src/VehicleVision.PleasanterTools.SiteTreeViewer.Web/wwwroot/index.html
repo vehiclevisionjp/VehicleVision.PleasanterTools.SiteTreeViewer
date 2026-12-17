@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/app-layout.css">
   <link rel="stylesheet" href="css/sitetree.css">
   <link rel="stylesheet" href="css/access.css">
+  <link rel="stylesheet" href="css/usage.css">
   <link rel="stylesheet" href="css/permissions-edit.css">
   <link rel="stylesheet" href="css/inherit.css">
   <link rel="stylesheet" href="css/move.css">
@@ -117,6 +118,13 @@
         <div><h1>アクセスの逆引き</h1><p class="vv-page-description">利用者・組織・グループを選ぶと、アクセスできるサイトと、その理由（本人・組織・グループ・入れ子・全ユーザー）を出します。サイト名を選ぶと、ツリーの該当ノードへ移ります。</p></div>
       </div>
       <div id="access"></div>
+    </section>
+
+    <section id="view-usage" class="stv-view" aria-label="利用者の使用状況" hidden>
+      <div class="vv-page-head">
+        <div><h1>利用者の使用状況</h1><p class="vv-page-description">ログインの記録（最終ログイン・回数）、ロック、無効、パスワードの期限、二要素認証を、利用者と組織ごとに出します。「ログインの記録がない」は、使っていないことを意味しません。</p></div>
+      </div>
+      <div id="usage"></div>
     </section>
 
     <section id="view-snapshot" class="stv-view" aria-label="スナップショット" hidden>

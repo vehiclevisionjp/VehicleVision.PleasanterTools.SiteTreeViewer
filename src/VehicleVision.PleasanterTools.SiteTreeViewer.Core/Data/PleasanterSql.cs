@@ -65,6 +65,12 @@ internal sealed class PleasanterSql
         "SELECT [UserId], [LoginId], [Name], [DeptId], [Disabled] FROM {Users} {tenant} ORDER BY [UserId]",
         tenant: true);
 
+    /// <summary>利用者の使用状況（Issue #94）。読む列を明示する。<b>秘密の列（Password・ApiKey・SecretKey・SecondaryAuthenticationCode など）は読まない</b>。</summary>
+    public string UserUsages => Select(
+        "SELECT [UserId], [LoginId], [Name], [DeptId], [Disabled], [Lockout], [LockoutCounter], [NumberOfDenial], "
+        + "[LastLoginTime], [NumberOfLogins], [PasswordExpirationTime], [EnableSecondaryAuthentication] FROM {Users} {tenant} ORDER BY [UserId]",
+        tenant: true);
+
     /// <summary>
     /// <b>読み取り専用の原則の唯一の例外</b>（Issue #33）。操作用の利用者 1 人の <c>Users.ApiKey</c> だけを引く。
     /// 列は <c>ApiKey</c> のみ、行は <c>LoginId</c>（と設定したテナント）で 1 行に絞る。この形以外は <see cref="ReadOnlyGuard"/> が拒否する。
