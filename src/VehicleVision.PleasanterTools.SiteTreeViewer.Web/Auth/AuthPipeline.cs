@@ -124,7 +124,8 @@ internal static class AuthPipeline
             var next = SessionCookies.SafeNext(request.Path.Value + request.QueryString.Value);
             var query = (unavailable ? "?error=unavailable" : string.Empty)
                 + (next is null ? string.Empty : (unavailable ? "&" : "?") + "next=" + Uri.EscapeDataString(next));
-            http.Response.Redirect($"{pathBase}/login/{query}");
+            // 局所の URL でなければ例外にする（外部のサイトへ誘導しない）
+            await Results.LocalRedirect($"{pathBase}/login/{query}").ExecuteAsync(http).ConfigureAwait(false);
             return;
         }
 
