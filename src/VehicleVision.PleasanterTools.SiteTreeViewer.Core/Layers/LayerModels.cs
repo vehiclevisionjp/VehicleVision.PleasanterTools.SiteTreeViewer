@@ -1,7 +1,10 @@
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Layers;
 
-/// <summary>レイヤーが受け取る引数（例: 利用者のアクセスの利用者）。<paramref name="Kind"/> は画面の入力部品の種類（<c>user</c>）。</summary>
-public sealed record LayerParameter(string Name, string Kind, string Label);
+/// <summary>
+/// レイヤーが受け取る引数（例: 利用者のアクセスの利用者）。<paramref name="Kind"/> は画面の入力部品の種類（<c>user</c>・<c>site</c>）。
+/// <paramref name="Required"/> が <c>false</c> なら、選ばなくても読み込める（選ぶと、印が増える）。
+/// </summary>
+public sealed record LayerParameter(string Name, string Kind, string Label, bool Required = true);
 
 /// <summary>レイヤーの定義。画面のボタン（名前・アイコン・説明）と、必要な引数。</summary>
 public sealed record LayerDefinition(

@@ -223,6 +223,10 @@ public sealed class InheritPermissionOperation(WriteOptions options) : IWriteOpe
         if (own.Count > 0)
         {
             notices.Add($"このサイト自身に、使われていない権限の行が {own.Count} 件残っている。切断と同時に、上の権限へ置き換えられ、これらの行は消える。");
+            if (request.Mode == ModeCopy)
+            {
+                notices.AddRange(DiffNotices(env, own, SitePermissionPlanner.ToRows(site.SiteId, after), "使われていない自身の行", "複製される行"));
+            }
         }
 
         var sameHolder = Descendants(env.Sites, site.SiteId).Where(id => env.HolderOf.GetValueOrDefault(id, id) == env.CurrentHolder).Select(id => env.ById[id].Title).ToList();
@@ -339,6 +343,7 @@ public sealed class InheritPermissionOperation(WriteOptions options) : IWriteOpe
             notices.Add($"このサイトの子孫のうち、同じ承継元（{env.Label(env.CurrentHolder)}）を指すサイトが {sameHolder.Count} 件ある。これらの承継元は変わらない。");
         }
 
+        notices.AddRange(DiffNotices(env, SitePermissionPlanner.ToRows(site.SiteId, currentGrants), SitePermissionPlanner.ToRows(site.SiteId, targetGrants), "現在の実効の権限", "新しい承継元の権限"));
         notices.AddRange(ReadNotices(env, SitePermissionPlanner.ToRows(site.SiteId, currentGrants), SitePermissionPlanner.ToRows(site.SiteId, targetGrants), false));
 
         var requestJson = JsonSerializer.Serialize(new
@@ -399,35 +404,31 @@ public sealed class InheritPermissionOperation(WriteOptions options) : IWriteOpe
     private static string Sample(List<string> items) =>
         string.Join("、", items.Take(Listed)) + (items.Count > Listed ? $" ほか {items.Count - Listed} 件" : string.Empty);
 
+    /// <summary>権限の行の違い（相手ごと）。レイヤー「権限の差分」と同じ計算（<see cref="PermissionDiff"/>）。</summary>
+    private static IEnumerable<string> DiffNotices(Environment env, IReadOnlyList<PermissionRow> left, IReadOnlyList<PermissionRow> right, string leftName, string rightName)
+    {
+        var comparison = PermissionDiff.Compare(left, right);
+        var lines = PermissionDiff.Lines(comparison, env.Names, leftName, rightName);
+        foreach (var line in lines.Take(Listed + 1))
+        {
+            yield return line.Label == "違い" ? $"{leftName}と{rightName}の違い: {line.Value}" : $"　{line.Label}: {line.Value}";
+        }
+
+        if (lines.Count > Listed + 1)
+        {
+            yield return $"違いの行は、ほか {lines.Count - Listed - 1} 件ある。";
+        }
+    }
+
     /// <summary>
     /// 影響を受ける利用者の読み取りの可否の変化（変更前後を、利用者のアクセスの規則で計算する）。決められない利用者は、断定しない。
     /// </summary>
     private static IEnumerable<string> ReadNotices(Environment env, IReadOnlyList<PermissionRow> before, IReadOnlyList<PermissionRow> after, bool expectUnchanged)
     {
-        var lost = new List<string>();
-        var gained = new List<string>();
-        var undecidable = 0;
-        foreach (var user in env.Users.Where(u => !u.Disabled))
-        {
-            var evaluator = new AccessEvaluator(user, env.Depts, env.Groups, env.Members);
-            var a = evaluator.Evaluate(before);
-            var b = evaluator.Evaluate(after);
-            if (a.Undecidable || b.Undecidable)
-            {
-                undecidable++;
-                continue;
-            }
-
-            var label = $"{user.Name}（{user.LoginId}）";
-            if (a.CanRead && !b.CanRead)
-            {
-                lost.Add(label);
-            }
-            else if (!a.CanRead && b.CanRead)
-            {
-                gained.Add(label);
-            }
-        }
+        var change = PermissionDiff.ReaderChanges(before, after, env.Users, env.Depts, env.Groups, env.Members);
+        var lost = change.Lost.Select(u => $"{u.Name}（{u.LoginId}）").ToList();
+        var gained = change.Gained.Select(u => $"{u.Name}（{u.LoginId}）").ToList();
+        var undecidable = change.Undecidable;
 
         if (lost.Count > 0)
         {
