@@ -1,0 +1,31 @@
+/* 組織・グループ・利用者のツリー（Issue #96）。色は変数（ダークでも読める）。色だけに頼らず、アイコンと文言を併記する */
+.stv-org-tabs { margin: 0 0 var(--space-3); }
+.stv-org-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: var(--space-4); align-items: start; }
+@media (max-width: 960px) { .stv-org-layout { grid-template-columns: minmax(0, 1fr); } }
+.stv-org-pane { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: var(--space-3); overflow: auto; max-height: 70vh; }
+.stv-org-tree, .stv-org-children, .stv-org-list { list-style: none; margin: 0; padding: 0; }
+.stv-org-children, .stv-org-list { margin-left: var(--space-5); border-left: 1px solid var(--color-border); padding-left: var(--space-2); }
+.stv-org-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: 2px 0; }
+.stv-org-row > .material-symbols-rounded { font-size: 20px; }
+.stv-org-toggle { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--color-text); cursor: pointer; border-radius: var(--radius-sm); }
+.stv-org-toggle:focus-visible, .stv-org-label:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.stv-org-toggle.is-leaf { cursor: default; }
+.stv-org-toggle .material-symbols-rounded { font-size: 20px; transition: transform .12s; }
+.stv-org-item[aria-expanded="true"] > .stv-org-row > .stv-org-toggle .material-symbols-rounded { transform: rotate(90deg); }
+.stv-org-label { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-1); border: 0; background: transparent; color: var(--color-text); cursor: pointer; font: inherit; border-radius: var(--radius-sm); }
+.stv-org-label.is-static { cursor: default; }
+.stv-org-label:hover:not(.is-static) { background: var(--color-bg); }
+.stv-org-label.is-selected { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.stv-org-label.is-same { font-weight: 700; text-decoration: underline dotted; text-underline-offset: 3px; outline: 1px dashed currentColor; outline-offset: 1px; }
+.stv-org-label .material-symbols-rounded { font-size: 20px; }
+.stv-org-sub { color: var(--color-text-muted); font-size: var(--fs-xs); }
+.stv-org-item.is-disabled > .stv-org-row .stv-org-name, .stv-org-item.is-disabled > .stv-org-row .stv-org-sub { opacity: .6; font-style: italic; }
+.stv-org-section { margin: var(--space-1) 0; }
+.stv-org-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--fs-sm); margin-top: var(--space-1); }
+.stv-org-section-head .material-symbols-rounded { font-size: 18px; }
+.stv-org-more { display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-muted); font-size: var(--fs-sm); padding: 2px 0 2px var(--space-2); }
+.stv-org-memberships { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-1); }
+.stv-org-memberships li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--fs-sm); }
+.stv-org-memberships .material-symbols-rounded { font-size: 18px; }
+.stv-org-detail h2 { margin: 0 0 var(--space-2); font-size: var(--fs-lg); }
+.stv-org-detail h3 { margin: var(--space-3) 0 var(--space-1); font-size: var(--fs-md); }

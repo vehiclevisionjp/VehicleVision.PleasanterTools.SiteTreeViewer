@@ -83,6 +83,13 @@ internal sealed class PleasanterSql
         tenant: false,
         tenantAlias: "g");
 
+    /// <summary>組織・グループのツリー用。構成員の行（<c>Admin</c> と <c>ChildGroup</c> を含む）。テナントの列が無いので、<c>Groups</c> に結合して絞る。</summary>
+    public string GroupMemberRows => Select(
+        "SELECT m.[GroupId], m.[DeptId], m.[UserId], m.[ChildGroup], m.[Admin] FROM {GroupMembers} m INNER JOIN {Groups} g ON g.[GroupId] = m.[GroupId] {tenantS} "
+        + "ORDER BY m.[GroupId], m.[DeptId], m.[UserId], m.[ChildGroup]",
+        tenant: false,
+        tenantAlias: "g");
+
     /// <summary>テナントの一覧。<b>名前だけ</b>を選ぶ（契約・設定の列は読まない）。テナントでは絞らない（切り替えの許可は、呼び出し側が決める）。</summary>
     public string Tenants =>
         Select("SELECT [TenantId], [TenantName] FROM {Tenants} ORDER BY [TenantId]", tenant: false);

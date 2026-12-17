@@ -8,6 +8,7 @@ using VehicleVision.PleasanterTools.SiteTreeViewer.Core.Views;
 using VehicleVision.PleasanterTools.Core.Data;
 using VehicleVision.PleasanterTools.Core.Web;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Access;
+using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Org;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Tenants;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Web.Writing;
@@ -254,6 +255,7 @@ api.MapGet("/layers", (LayerRegistry layers) => layers.Definitions);
 api.MapGet("/tenants", (HttpContext http, PleasanterReader baseReader, CancellationToken ct) =>
     TenantScope.ListAsync(http, options, auth, baseReader, ct));
 api.MapAccess();
+api.MapOrg();
 
 // 書き込みの共通の経路。有効なときだけ登録する（無効なら、下の MapFallback の 404 になり、既存の動作は変わらない）
 if (writeOptions.Enabled)

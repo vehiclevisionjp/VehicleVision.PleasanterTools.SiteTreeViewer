@@ -26,6 +26,7 @@ internal static class TenantScope
         services.AddHttpContextAccessor();
         services.AddScoped<IPleasanterReader>(sp => Current(sp));
         services.AddScoped<IPleasanterAccessReader>(sp => Current(sp));
+        services.AddScoped<IOrgTreeReader>(sp => Current(sp));
         // 操作用の利用者の API キーの読み取り（書き込みが有効なときだけ使う。読むのは Users.ApiKey の 1 行 1 列。ReadOnlyGuard の唯一の例外）
         services.AddScoped<IOperatorKeyReader>(sp => Current(sp));
         return services;

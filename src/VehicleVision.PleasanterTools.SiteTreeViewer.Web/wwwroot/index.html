@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/app-layout.css">
   <link rel="stylesheet" href="css/sitetree.css">
   <link rel="stylesheet" href="css/access.css">
+  <link rel="stylesheet" href="css/org.css">
   <link rel="stylesheet" href="css/permissions-edit.css">
   <link rel="stylesheet" href="css/inherit.css">
   <link rel="stylesheet" href="css/move.css">
@@ -117,6 +118,13 @@
         <div><h1>アクセスの逆引き</h1><p class="vv-page-description">利用者・組織・グループを選ぶと、アクセスできるサイトと、その理由（本人・組織・グループ・入れ子・全ユーザー）を出します。サイト名を選ぶと、ツリーの該当ノードへ移ります。</p></div>
       </div>
       <div id="access"></div>
+    </section>
+
+    <section id="view-org" class="stv-view" aria-label="組織・グループ" hidden>
+      <div class="vv-page-head">
+        <div><h1>組織・グループ</h1><p class="vv-page-description">テナント → 組織 → 所属する利用者と、テナント → グループ → 構成員（入れ子）を、ツリーで見ます。ノードを開くと、中身をその場で読み込みます。無効なものは薄く表示し、記号を付けます。</p></div>
+      </div>
+      <div id="org"></div>
     </section>
 
     <section id="view-snapshot" class="stv-view" aria-label="スナップショット" hidden>

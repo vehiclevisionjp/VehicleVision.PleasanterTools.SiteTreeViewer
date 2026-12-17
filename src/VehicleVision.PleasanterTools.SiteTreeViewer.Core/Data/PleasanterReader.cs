@@ -7,7 +7,7 @@ namespace VehicleVision.PleasanterTools.SiteTreeViewer.Core.Data;
 /// <summary>
 /// Pleasanter の DB を読む実装。呼び出しごとに接続を開き、<b>読み取り専用のトランザクション</b>の中で SELECT だけを発行する。
 /// </summary>
-public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader, ISitePublishReader, ISiteScriptReader, ISiteApiCountReader, IRecordPermissionReader, IColumnAccessReader, ISiteStateReader, ISiteStampReader, ISiteSettingsPresenceReader, ISiteAggregateReader
+public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReader, IOperatorKeyReader, ISitePublishReader, ISiteScriptReader, ISiteApiCountReader, IRecordPermissionReader, IColumnAccessReader, ISiteStateReader, ISiteStampReader, ISiteSettingsPresenceReader, ISiteAggregateReader, IOrgTreeReader
 {
     private readonly DbConnectionFactory _factory;
     private readonly PleasanterSql _sql;
@@ -56,6 +56,9 @@ public sealed class PleasanterReader : IPleasanterReader, IPleasanterAccessReade
 
     public Task<IReadOnlyList<GroupChild>> GetGroupChildrenAsync(CancellationToken cancellationToken) =>
         QueryAsync<GroupChild>(_sql.GroupChildren, null, cancellationToken);
+
+    public Task<IReadOnlyList<Org.GroupMemberRow>> GetGroupMemberRowsAsync(CancellationToken cancellationToken) =>
+        QueryAsync<Org.GroupMemberRow>(_sql.GroupMemberRows, null, cancellationToken);
 
     public Task<IReadOnlyList<TenantInfo>> GetTenantsAsync(CancellationToken cancellationToken) =>
         QueryAsync<TenantInfo>(_sql.Tenants, null, cancellationToken);
