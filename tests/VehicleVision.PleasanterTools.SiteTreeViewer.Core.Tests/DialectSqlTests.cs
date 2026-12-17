@@ -65,6 +65,17 @@ public sealed class DialectSqlTests
     }
 
     [Theory]
+    [InlineData(DatabaseProvider.PostgreSql, "FROM \"a\".\"Sites\" WHERE \"SiteSettings\" LIKE '%ColumnAccessControls%' AND \"TenantId\" = 3 ORDER BY \"SiteId\"")]
+    [InlineData(DatabaseProvider.SqlServer, "FROM [a].[Sites] WHERE [SiteSettings] LIKE '%ColumnAccessControls%' AND [TenantId] = 3 ORDER BY [SiteId]")]
+    [InlineData(DatabaseProvider.MySql, "FROM `a`.`Sites` WHERE `SiteSettings` LIKE '%ColumnAccessControls%' AND `TenantId` = 3 ORDER BY `SiteId`")]
+    public void 項目の権限の候補は_特殊文字のないLIKEで_SELECTだけ_テナントで絞る(DatabaseProvider provider, string expected)
+    {
+        var sql = Sql(provider, "a", 3).ColumnAccessCandidates;
+        Assert.Contains(expected, sql, StringComparison.Ordinal);
+        ReadOnlyGuard.EnsureSelectOnly(sql);
+    }
+
+    [Theory]
     [InlineData(DatabaseProvider.PostgreSql)]
     [InlineData(DatabaseProvider.SqlServer)]
     [InlineData(DatabaseProvider.MySql)]

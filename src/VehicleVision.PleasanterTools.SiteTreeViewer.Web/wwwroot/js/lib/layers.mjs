@@ -3,6 +3,7 @@
 
 import { exposureLayer } from './exposure.mjs';
 import { scriptLayer } from './scripts.mjs';
+import { columnAccessLayer } from './columnaccess.mjs';
 
 const registry = new Map();
 
@@ -63,6 +64,7 @@ registerLayer({
 });
 registerLayer(exposureLayer);
 registerLayer(scriptLayer);
+registerLayer(columnAccessLayer);
 registerLayer({
   id: 'access',
   legend: [
