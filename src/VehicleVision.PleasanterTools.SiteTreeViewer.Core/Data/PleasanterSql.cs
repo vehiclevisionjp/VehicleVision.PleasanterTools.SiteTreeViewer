@@ -48,6 +48,11 @@ internal sealed class PleasanterSql
         "SELECT [SiteId], [Publish] FROM {Sites} {tenant} ORDER BY [SiteId]",
         tenant: true);
 
+    /// <summary>サイトの作成者・更新者と日時（列の型は 3 方言とも、整数と日時）。</summary>
+    public string SiteStamps => Select(
+        "SELECT [SiteId], [Creator], [Updator], [CreatedTime], [UpdatedTime] FROM {Sites} {tenant} ORDER BY [SiteId]",
+        tenant: true);
+
     public string Depts => Select(
         "SELECT [DeptId], [DeptCode], [DeptName], [Disabled] FROM {Depts} {tenant} ORDER BY [DeptId]",
         tenant: true);
