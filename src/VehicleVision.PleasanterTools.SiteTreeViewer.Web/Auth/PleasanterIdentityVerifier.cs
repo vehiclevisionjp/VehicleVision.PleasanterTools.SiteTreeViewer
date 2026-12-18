@@ -81,6 +81,10 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
     private readonly PleasanterSsoOptions _options;
     private readonly PleasanterSsoClient? _client;
     private readonly LoginPolicyRules _rules;
+    private readonly LoginPolicyRules? _loginPolicy;
+    private readonly int? _privilegedTenantId;
+    private readonly string[] _privilegedUsers;
+    private readonly bool _tenantManagerOrLoginPolicy;
 
     public SessionLinkIdentityVerifier(PleasanterSsoOptions options)
         : this(options, null)
@@ -88,11 +92,17 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
     }
 
     /// <param name="handler">テスト用の差し替え（Pleasanter への HTTP の代役）。</param>
-    internal SessionLinkIdentityVerifier(PleasanterSsoOptions options, HttpMessageHandler? handler)
+    internal SessionLinkIdentityVerifier(PleasanterSsoOptions options, HttpMessageHandler? handler,
+        LoginPolicyRules? loginPolicy = null, int? privilegedTenantId = null, string[]? privilegedUsers = null,
+        bool tenantManagerOrLoginPolicy = false)
     {
         ArgumentNullException.ThrowIfNull(options);
         _options = options;
         _rules = ToRules(options);
+        _loginPolicy = loginPolicy;
+        _privilegedTenantId = privilegedTenantId;
+        _privilegedUsers = privilegedUsers ?? [];
+        _tenantManagerOrLoginPolicy = tenantManagerOrLoginPolicy;
         // 無効のときは、接続先が無いので、クライアントを作らない（呼ばれても何も問い合わせない）
         _client = options.Enabled && options.InternalBaseUrl is not null ? new PleasanterSsoClient(ToSessionLinkOptions(options), handler) : null;
     }
@@ -169,18 +179,23 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
             return new(PleasanterMembershipStatus.Unavailable, "disabled");
         }
 
-        if (!_options.HasMembershipRestriction)
+        var privileged = _privilegedTenantId == tenantId && identity.TenantId == tenantId
+            && _privilegedUsers.Contains(identity.LoginId, StringComparer.Ordinal);
+        var loginPolicy = privileged || _tenantManagerOrLoginPolicy && identity.TenantManager == true ? null : _loginPolicy;
+        if (!_options.HasMembershipRestriction && loginPolicy is null)
         {
             return new(PleasanterMembershipStatus.Allowed, "ok");
         }
 
         // 本人確認の結果（同じ Cookie）を再利用する。本人・テナントが一致しなければ SessionLink が Failed にする
         var session = new SessionResult(SessionCheck.Verified, identity.UserId, identity.LoginId, identity.TenantId) { DeptId = identity.DeptId };
-        var outcome = await _client.EvaluateLoginPolicyAsync(cookieHeaders, tenantId, session, _rules, trustedClientIp, cancellationToken).ConfigureAwait(false);
-        if (outcome.Membership is not MembershipCheck.Found)
+        var membership = await _client.GetMembershipAsync(
+            cookieHeaders, tenantId, session, MembershipScope.DepartmentId | MembershipScope.Groups,
+            trustedClientIp, cancellationToken).ConfigureAwait(false);
+        if (membership.Status is not MembershipCheck.Found || membership.Membership is not { } found)
         {
             // 所属を取れなかったときも、拒否側（現在の挙動と同じ）
-            return new(PleasanterMembershipStatus.Unavailable, "membership-" + ((outcome.Membership ?? MembershipCheck.Failed) switch
+            return new(PleasanterMembershipStatus.Unavailable, "membership-" + (membership.Status switch
             {
                 MembershipCheck.NotLoggedIn => "not-logged-in",
                 MembershipCheck.ApiUnavailable => "api-unavailable",
@@ -188,9 +203,14 @@ internal sealed class SessionLinkIdentityVerifier : IPleasanterIdentityVerifier,
             }));
         }
 
-        return outcome.Allowed
+        if (_options.HasMembershipRestriction && !LoginPolicyEvaluator.Evaluate(_rules, identity.UserId, found).Allowed)
+        {
+            return new(PleasanterMembershipStatus.Denied, "membership-not-allowed");
+        }
+
+        return loginPolicy is null || LoginPolicyEvaluator.Evaluate(loginPolicy, identity.UserId, found).Allowed
             ? new(PleasanterMembershipStatus.Allowed, "ok")
-            : new(PleasanterMembershipStatus.Denied, "membership-not-allowed");
+            : new(PleasanterMembershipStatus.Denied, "login-policy-denied");
     }
 
     /// <summary>SessionLink の失敗の理由を、監査ログの理由（英小文字とハイフン）へ。従来の語彙に、できるだけ合わせる。</summary>

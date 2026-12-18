@@ -162,6 +162,20 @@ public sealed class AuthFlowTests
     }
 
     [Fact]
+    public async Task A_configured_policy_is_checked_even_without_a_legacy_membership_allowlist()
+    {
+        using var app = new AppFixture(new() { ["PleasanterSso__LoginPolicy__Tenant"] = "Allow" });
+        using var client = app.NewClient();
+        app.Verifier.Result = FakeVerifier.Admin();
+        app.Verifier.Membership = new(PleasanterMembershipStatus.Denied, "login-policy-denied");
+
+        var response = await client.GetAsync("/auth/pleasanter/callback");
+
+        Assert.Equal("/login/?error=forbidden", response.Headers.Location!.OriginalString);
+        Assert.Null(AppFixture.SessionCookie(response));
+    }
+
+    [Fact]
     public async Task Not_logged_in_to_pleasanter_goes_back_to_the_login_page_and_check_reports_it()
     {
         using var app = new AppFixture();
