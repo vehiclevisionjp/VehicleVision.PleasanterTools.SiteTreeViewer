@@ -28,7 +28,8 @@
 .stv-status:empty { display: none; }
 
 /* SVG の部品 */
-.stv-card { cursor: pointer; outline: none; }
+.stv-card { cursor: grab; outline: none; }
+#canvas.is-panning .stv-card { cursor: grabbing; }
 .stv-card-box { fill: var(--card-fill, var(--color-surface)); stroke: var(--card-stroke, var(--color-border-strong)); stroke-width: var(--card-stroke-w, 1.5); }
 .stv-card:hover .stv-card-box { stroke: var(--color-primary-edge); }
 .stv-card:focus-visible .stv-card-box { stroke: var(--color-primary-text); stroke-width: 3; }

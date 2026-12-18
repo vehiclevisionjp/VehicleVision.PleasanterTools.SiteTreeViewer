@@ -279,7 +279,11 @@ function buildImage(resolved, scope, c, now) {
   const s = ctx.state;
   const theme = dialog.querySelector('[data-export-theme][aria-pressed="true"]')?.dataset.exportTheme ?? 'same';
   const palette = readPalette(theme);
-  const layout = layoutTree(resolved.tree, resolved.collapsed, ctx.node);
+  const layout = layoutTree(resolved.tree, resolved.collapsed, {
+    ...ctx.node,
+    direction: s.direction,
+    positions: s.cardPositions[s.direction],
+  });
   const label = scopeLabel(scope, s.tree, c);
   const stamp = isoLocal(now).replace('T', ' ').slice(0, 19);
   return buildTreeSvg({
