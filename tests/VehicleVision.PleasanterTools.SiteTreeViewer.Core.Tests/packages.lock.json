@@ -395,8 +395,8 @@
       },
       "VehicleVision.PleasanterTools.Core.Data": {
         "type": "Transitive",
-        "resolved": "0.6.1",
-        "contentHash": "JO7jhEZLk23UBcLLNSZjEI2i/C/ajbnImqx20OYbIUi4iLKfuMuPAtS8B1HGfafHxu0xvv88LiuVnWrrEKYQQw==",
+        "resolved": "0.8.0",
+        "contentHash": "zECkD9NvJMBXjKwQTvV3sJh5F7KVF6+3lEkxjf2JNYzMuyTAKLCV9oP3QzySCbF/H99NfoqQiQSfYDVtxwtFWQ==",
         "dependencies": {
           "Dapper": "2.1.100",
           "FluentMigrator": "8.0.1",
@@ -415,8 +415,8 @@
       },
       "VehicleVision.PleasanterTools.DotNetClient": {
         "type": "Transitive",
-        "resolved": "0.6.0",
-        "contentHash": "9gKryzLpQ1XUwxBQPya+v9rNnucPZiNeBZxalO1/XddFStUbba2r1PwhU2hOHegYw9frTGU/X1XP98IDGpVQtg==",
+        "resolved": "0.7.0",
+        "contentHash": "9B7c+rIhFI/MlvqBv1C8LwH0t5JwIAI14dG+eQVom6Ha2050hBnLxOwsbr5VwqixHOXDBj5tSIvklUtgmnUZSA==",
         "dependencies": {
           "VehicleVision.PleasanterTools.Core.Contracts": "0.3.0"
         }
@@ -464,8 +464,8 @@
       "vehiclevision.pleasantertools.sitetreeviewer.core": {
         "type": "Project",
         "dependencies": {
-          "VehicleVision.PleasanterTools.Core.Data": "[0.6.1, )",
-          "VehicleVision.PleasanterTools.DotNetClient": "[0.6.0, )"
+          "VehicleVision.PleasanterTools.Core.Data": "[0.8.0, )",
+          "VehicleVision.PleasanterTools.DotNetClient": "[0.7.0, )"
         }
       }
     }
