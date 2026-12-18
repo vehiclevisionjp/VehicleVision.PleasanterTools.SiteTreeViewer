@@ -53,6 +53,8 @@ const state = {
   tree: null,
   collapsed: new Set(),
   layout: null,
+  direction: $('tree-direction').value,
+  cardOffsets: { down: new Map(), right: new Map() },
   selected: null,
   matches: [],
   matchIndex: -1,
@@ -387,7 +389,10 @@ function renderLegend() {
 
 // ---- レイアウト・描画 -----------------------------------------------------
 function relayout() {
-  state.layout = layoutTree(state.tree, state.collapsed, NODE);
+  const { direction } = state;
+  const offsets = state.cardOffsets[direction];
+  state.layout = layoutTree(state.tree, state.collapsed, { ...NODE, direction, offsets });
+  $('tree-reset-positions').disabled = offsets.size === 0;
 }
 
 function viewport() {
@@ -396,7 +401,13 @@ function viewport() {
 }
 
 function fit() {
-  state.transform = fitTransform(state.layout, viewport());
+  const padding = 24;
+  const view = viewport();
+  const layout = state.layout;
+  state.transform = fitTransform(layout, view, padding);
+  if (state.direction === 'right' && layout.width * state.transform.k > view.w - padding * 2) {
+    state.transform.x = padding - layout.left * state.transform.k;
+  }
   render();
 }
 
@@ -670,6 +681,32 @@ function nextMatch() {
 
 // ---- パン・ズーム ---------------------------------------------------------
 let panZoom = null;
+let dragFrame = null;
+
+function startCardDrag(target) {
+  const card = target.closest('[data-select]');
+  if (!card || target.closest('[data-toggle], [data-pill]')) {
+    return null;
+  }
+  const id = Number(card.dataset.id);
+  const offsets = state.cardOffsets[state.direction];
+  const initial = offsets.get(id) ?? { x: 0, y: 0 };
+  return (dx, dy) => {
+    const offset = { x: initial.x + dx, y: initial.y + dy };
+    if (Math.hypot(offset.x, offset.y) < 0.01) {
+      offsets.delete(id);
+    } else {
+      offsets.set(id, offset);
+    }
+    if (dragFrame == null) {
+      dragFrame = requestAnimationFrame(() => {
+        dragFrame = null;
+        relayout();
+        render();
+      });
+    }
+  };
+}
 
 function bindEvents() {
   for (const box of document.querySelectorAll('.stv-layers')) {
@@ -715,6 +752,16 @@ function bindEvents() {
   $('zoom-in').addEventListener('click', () => panZoom.zoomBy(1.2));
   $('zoom-out').addEventListener('click', () => panZoom.zoomBy(1 / 1.2));
   $('zoom-fit').addEventListener('click', fit);
+  $('tree-direction').addEventListener('change', (e) => {
+    state.direction = e.target.value;
+    relayout();
+    fit();
+  });
+  $('tree-reset-positions').addEventListener('click', () => {
+    state.cardOffsets[state.direction].clear();
+    relayout();
+    fit();
+  });
   $('expand-all').addEventListener('click', () => {
     state.collapsed = new Set();
     relayout();
@@ -769,6 +816,7 @@ function bindEvents() {
     setTransform: (t) => { state.transform = t; },
     onActivate: activate,
     onChange: scheduleRender,
+    startTargetDrag: startCardDrag,
   });
 }
 

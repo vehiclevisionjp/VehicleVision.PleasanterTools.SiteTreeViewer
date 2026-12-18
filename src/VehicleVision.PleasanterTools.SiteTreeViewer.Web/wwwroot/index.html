@@ -53,10 +53,18 @@
           <input class="vv-input" id="search" type="search" placeholder="サイト名・ID で検索" autocomplete="off">
         </label>
         <span class="stv-search-count" id="search-count" aria-live="polite"></span>
+        <label>
+          <span class="visually-hidden">ツリーの方向</span>
+          <select class="vv-select" id="tree-direction">
+            <option value="down">上から下</option>
+            <option value="right">左から右</option>
+          </select>
+        </label>
         <div class="stv-zoom" role="group" aria-label="表示">
           <button type="button" class="vv-btn vv-btn-sm" id="zoom-out" aria-label="縮小" title="縮小"><span class="material-symbols-rounded" aria-hidden="true">remove</span></button>
           <button type="button" class="vv-btn vv-btn-sm" id="zoom-in" aria-label="拡大" title="拡大"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
           <button type="button" class="vv-btn vv-btn-sm" id="zoom-fit" aria-label="全体を表示" title="全体を表示"><span class="material-symbols-rounded" aria-hidden="true">fit_screen</span></button>
+          <button type="button" class="vv-btn vv-btn-sm" id="tree-reset-positions" aria-label="カードを自動配置に戻す" title="カードを自動配置に戻す" disabled><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span></button>
           <button type="button" class="vv-btn vv-btn-sm" id="expand-all" aria-label="すべて開く" title="すべて開く"><span class="material-symbols-rounded" aria-hidden="true">unfold_more</span></button>
           <button type="button" class="vv-btn vv-btn-sm" id="collapse-all" aria-label="深さ 2 までに閉じる" title="深さ 2 までに閉じる"><span class="material-symbols-rounded" aria-hidden="true">unfold_less</span></button>
         </div>

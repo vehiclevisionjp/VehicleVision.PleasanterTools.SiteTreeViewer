@@ -56,6 +56,33 @@ test('閉じたノードの子孫は配置せず、隠れた子の数を持つ',
   assert.equal(l.edges.length, l.nodes.length - 1);
 });
 
+test('左から右へ配置し、カードの大きさと兄弟の順序を保つ', () => {
+  const layout = layoutTree(buildTree(sample), new Set(), { ...opt, direction: 'right' });
+  const root = layout.index.get(ROOT_ID);
+  const child = layout.index.get(1);
+  assert.deepEqual([root.x, child.x, root.w, root.h], [0, 130, 100, 40]);
+  assert.deepEqual([4, 5, 3].map((id) => layout.index.get(id).y), [0, 60, 120]);
+  assert.equal(root.y, child.y);
+  const edge = layout.edges.find(({ from }) => from === ROOT_ID);
+  assert.deepEqual([edge.x1, edge.y1, edge.x2, edge.y2], [100, root.y + 20, 122, child.y + 20]);
+});
+
+test('カードの移動を接続線と表示範囲に反映する', () => {
+  const offsets = new Map([[2, { x: -180, y: -140 }]]);
+  const tree = buildTree(sample);
+  const automatic = layoutTree(tree, new Set(), opt);
+  const layout = layoutTree(tree, new Set(), { ...opt, offsets });
+  const card = layout.index.get(2);
+  assert.deepEqual([card.x, card.y], [-120, 0]);
+  assert.deepEqual(layout.index.get(1), automatic.index.get(1));
+  assert.equal(card.node.parentNode.id, 1);
+  assert.equal(layout.left, card.x);
+  const edge = layout.edges.find(({ to }) => to === 2);
+  assert.equal(edge.y2, card.y + card.h + 8);
+  const transform = fitTransform(layout, { w: 1000, h: 600 }, 24);
+  assert.ok(card.x * transform.k + transform.x >= 24);
+});
+
 test('既定は深さ 2 まで開く', () => {
   const tree = buildTree(sample);
   const collapsed = defaultCollapsed(tree, 2);
