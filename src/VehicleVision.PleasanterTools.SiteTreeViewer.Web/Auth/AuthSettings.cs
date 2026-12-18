@@ -3,6 +3,7 @@ using System.Net;
 using Microsoft.Extensions.Configuration;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core;
 using VehicleVision.PleasanterTools.Core.Web;
+using VehicleVision.PleasanterTools.SessionLink;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 
@@ -22,7 +23,7 @@ public sealed record AuthSettings
     public const string ForwardedProxyNetworksSetting = Prefix + "FORWARDED_PROXY_NETWORKS";
     public const string AllowInsecureTransportSetting = Prefix + "ALLOW_INSECURE_TRANSPORT";
 
-    /// <summary>本アプリの cookie の名前の接頭辞。Pleasanter へは転送しない（<see cref="PleasanterSsoOptions"/> が除く）。</summary>
+    /// <summary>本アプリの cookie の名前の接頭辞。Pleasanter へは転送しない（<see cref="PleasanterLoginSettings"/> が除く）。</summary>
     public const string OwnCookiePrefix = "sitetreeviewer";
 
     public const string SessionCookieName = OwnCookiePrefix + "_session";
@@ -52,7 +53,13 @@ public sealed record AuthSettings
     public TransportSecurityOptions Transport { get; init; } = new(false);
 
     /// <summary>Pleasanter のログイン（方式 1）。</summary>
-    public PleasanterSsoOptions Pleasanter { get; init; } = new(OwnCookiePrefix, AdminRoleNames);
+    public PleasanterLoginSettings Pleasanter { get; init; } = new();
+
+    /// <summary>Pleasanter SSO の所属制限に加えて評価する権限ツリー。</summary>
+    public LoginPolicyRules? PleasanterLoginPolicy { get; init; }
+    public bool PleasanterTenantManagerOrLoginPolicy { get; init; }
+    public int? PleasanterPrivilegedTenantId { get; init; }
+    public string[] PleasanterPrivilegedUsers { get; init; } = [];
 
     /// <summary>アプリ専用の管理者アカウント（方式 2。パスワード・TOTP・復旧コード・パスキー・招待）。</summary>
     public PasswordAuthOptions Password { get; init; } = new();
@@ -123,8 +130,12 @@ public sealed record AuthSettings
             PathBase = PathBaseOptions.Parse(Get(PathBaseSetting), PathBaseSetting),
             ProxyNetworks = global::VehicleVision.PleasanterTools.Core.Web.ForwardedProxyNetworks.Parse(Get(ForwardedProxyNetworksSetting), ForwardedProxyNetworksSetting),
             Transport = TransportSecurityOptions.FromConfiguration(configuration, AllowInsecureTransportSetting),
-            Pleasanter = PleasanterSsoOptions.FromValues(
-                Get, new PleasanterSsoSettingKeys(Prefix), OwnCookiePrefix, [AdminRoleNames], AdminRoleNames),
+            Pleasanter = PleasanterLoginSettings.FromValues(Get, Prefix, OwnCookiePrefix),
+            PleasanterLoginPolicy = configuration.GetSection("PleasanterSso:LoginPolicy")
+                .Get<LoginPolicyRules>(o => o.ErrorOnUnknownConfiguration = true),
+            PleasanterTenantManagerOrLoginPolicy = configuration.GetValue<bool>("PleasanterSso:TenantManagerOrLoginPolicy"),
+            PleasanterPrivilegedTenantId = configuration.GetValue<int?>("PleasanterSso:PrivilegedTenantId"),
+            PleasanterPrivilegedUsers = configuration.GetSection("PleasanterSso:PrivilegedUsers").Get<string[]>() ?? [],
             Password = PasswordAuthOptions.FromConfiguration(configuration),
             Saml = SamlOptions.FromValues(Get, new SamlSettingKeys(Prefix), [ViewerRoleName], ViewerRoleName),
             SamlAllowedClaim = Get(SamlAllowedClaimSetting)?.Trim() ?? string.Empty,

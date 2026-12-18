@@ -52,7 +52,10 @@ internal static class AuthServiceExtensions
         services.AddSingleton<AuditWriter>();
 
         // ---- 方式 1: Pleasanter のログイン（SessionLink が、cookie の転送で本人を確かめる。cookie は覚えない・転送を追わない） ----
-        services.AddSingleton<IPleasanterIdentityVerifier>(_ => new SessionLinkIdentityVerifier(settings.Pleasanter));
+        services.AddSingleton<IPleasanterIdentityVerifier>(_ =>
+            new SessionLinkIdentityVerifier(settings.Pleasanter, handler: null, settings.PleasanterLoginPolicy,
+                settings.PleasanterPrivilegedTenantId, settings.PleasanterPrivilegedUsers,
+                settings.PleasanterTenantManagerOrLoginPolicy));
         services.AddSingleton<PleasanterSignIn>();
 
         // ---- 方式 2: アプリ専用の管理者アカウント（パスワード・TOTP・復旧コード・招待・パスキー） ----

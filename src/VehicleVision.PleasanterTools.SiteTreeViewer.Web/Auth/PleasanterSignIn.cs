@@ -198,7 +198,7 @@ internal sealed class PleasanterSignIn(
             return new(PleasanterSignInOutcome.Forbidden, "not-tenant-manager");
         }
 
-        if (settings.Pleasanter.HasMembershipRestriction)
+        if (settings.Pleasanter.HasMembershipRestriction || settings.PleasanterLoginPolicy is not null)
         {
             var membership = await verifier.CheckMembershipAsync(http.Request.Headers.Cookie, tenant, identity, http.Connection.RemoteIpAddress, cancellationToken)
                 .ConfigureAwait(false);

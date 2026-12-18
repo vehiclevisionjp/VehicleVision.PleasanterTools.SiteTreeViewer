@@ -162,6 +162,20 @@ public sealed class AuthFlowTests
     }
 
     [Fact]
+    public async Task A_configured_policy_is_checked_even_without_a_legacy_membership_allowlist()
+    {
+        using var app = new AppFixture(new() { ["PleasanterSso__LoginPolicy__Tenant"] = "Allow" });
+        using var client = app.NewClient();
+        app.Verifier.Result = FakeVerifier.Admin();
+        app.Verifier.Membership = new(PleasanterMembershipStatus.Denied, "login-policy-denied");
+
+        var response = await client.GetAsync("/auth/pleasanter/callback");
+
+        Assert.Equal("/login/?error=forbidden", response.Headers.Location!.OriginalString);
+        Assert.Null(AppFixture.SessionCookie(response));
+    }
+
+    [Fact]
     public async Task Not_logged_in_to_pleasanter_goes_back_to_the_login_page_and_check_reports_it()
     {
         using var app = new AppFixture();
@@ -392,11 +406,12 @@ public sealed class AuthFlowTests
     [Fact]
     public void Cookie_names_of_the_app_are_excluded_from_forwarding()
     {
-        var options = AuthSettingsFor();
-        Assert.False(options.Pleasanter.ShouldForwardCookie("sitetreeviewer_session"));
-        Assert.True(options.Pleasanter.ShouldForwardCookie("Pleasanter_SessionGuid"));
-        Assert.True(options.Pleasanter.ShouldForwardCookie(".AspNetCore.Cookies"));
-        Assert.False(options.Pleasanter.ShouldForwardCookie("unrelated"));
+        // 転送する Cookie の選別は SessionLink が行う（認証 Cookie と分割だけ。本アプリの Cookie と Pleasanter_SessionGuid は送らない）
+        using var verifier = new Auth.SessionLinkIdentityVerifier(AuthSettingsFor().Pleasanter);
+        Assert.Null(verifier.GetForwardingCookie(["sitetreeviewer_session=s"]));
+        Assert.Null(verifier.GetForwardingCookie(["Pleasanter_SessionGuid=g"]));
+        Assert.Null(verifier.GetForwardingCookie(["unrelated=1"]));
+        Assert.Equal(".AspNetCore.Cookies=a", verifier.GetForwardingCookie(["sitetreeviewer_session=s; .AspNetCore.Cookies=a; unrelated=1"]));
     }
 
     private static Auth.AuthSettings AuthSettingsFor()
