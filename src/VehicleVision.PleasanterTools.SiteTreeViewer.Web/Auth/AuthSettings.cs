@@ -3,6 +3,7 @@ using System.Net;
 using Microsoft.Extensions.Configuration;
 using VehicleVision.PleasanterTools.SiteTreeViewer.Core;
 using VehicleVision.PleasanterTools.Core.Web;
+using VehicleVision.PleasanterTools.SessionLink;
 
 namespace VehicleVision.PleasanterTools.SiteTreeViewer.Web.Auth;
 
@@ -53,6 +54,12 @@ public sealed record AuthSettings
 
     /// <summary>Pleasanter のログイン（方式 1）。</summary>
     public PleasanterLoginSettings Pleasanter { get; init; } = new();
+
+    /// <summary>Pleasanter SSO の所属制限に加えて評価する権限ツリー。</summary>
+    public LoginPolicyRules? PleasanterLoginPolicy { get; init; }
+    public bool PleasanterTenantManagerOrLoginPolicy { get; init; }
+    public int? PleasanterPrivilegedTenantId { get; init; }
+    public string[] PleasanterPrivilegedUsers { get; init; } = [];
 
     /// <summary>アプリ専用の管理者アカウント（方式 2。パスワード・TOTP・復旧コード・パスキー・招待）。</summary>
     public PasswordAuthOptions Password { get; init; } = new();
@@ -124,6 +131,11 @@ public sealed record AuthSettings
             ProxyNetworks = global::VehicleVision.PleasanterTools.Core.Web.ForwardedProxyNetworks.Parse(Get(ForwardedProxyNetworksSetting), ForwardedProxyNetworksSetting),
             Transport = TransportSecurityOptions.FromConfiguration(configuration, AllowInsecureTransportSetting),
             Pleasanter = PleasanterLoginSettings.FromValues(Get, Prefix, OwnCookiePrefix),
+            PleasanterLoginPolicy = configuration.GetSection("PleasanterSso:LoginPolicy")
+                .Get<LoginPolicyRules>(o => o.ErrorOnUnknownConfiguration = true),
+            PleasanterTenantManagerOrLoginPolicy = configuration.GetValue<bool>("PleasanterSso:TenantManagerOrLoginPolicy"),
+            PleasanterPrivilegedTenantId = configuration.GetValue<int?>("PleasanterSso:PrivilegedTenantId"),
+            PleasanterPrivilegedUsers = configuration.GetSection("PleasanterSso:PrivilegedUsers").Get<string[]>() ?? [],
             Password = PasswordAuthOptions.FromConfiguration(configuration),
             Saml = SamlOptions.FromValues(Get, new SamlSettingKeys(Prefix), [ViewerRoleName], ViewerRoleName),
             SamlAllowedClaim = Get(SamlAllowedClaimSetting)?.Trim() ?? string.Empty,
