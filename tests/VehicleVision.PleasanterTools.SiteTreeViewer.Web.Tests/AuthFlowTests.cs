@@ -406,11 +406,12 @@ public sealed class AuthFlowTests
     [Fact]
     public void Cookie_names_of_the_app_are_excluded_from_forwarding()
     {
-        var options = AuthSettingsFor();
-        Assert.False(options.Pleasanter.ShouldForwardCookie("sitetreeviewer_session"));
-        Assert.True(options.Pleasanter.ShouldForwardCookie("Pleasanter_SessionGuid"));
-        Assert.True(options.Pleasanter.ShouldForwardCookie(".AspNetCore.Cookies"));
-        Assert.False(options.Pleasanter.ShouldForwardCookie("unrelated"));
+        // 転送する Cookie の選別は SessionLink が行う（認証 Cookie と分割だけ。本アプリの Cookie と Pleasanter_SessionGuid は送らない）
+        using var verifier = new Auth.SessionLinkIdentityVerifier(AuthSettingsFor().Pleasanter);
+        Assert.Null(verifier.GetForwardingCookie(["sitetreeviewer_session=s"]));
+        Assert.Null(verifier.GetForwardingCookie(["Pleasanter_SessionGuid=g"]));
+        Assert.Null(verifier.GetForwardingCookie(["unrelated=1"]));
+        Assert.Equal(".AspNetCore.Cookies=a", verifier.GetForwardingCookie(["sitetreeviewer_session=s; .AspNetCore.Cookies=a; unrelated=1"]));
     }
 
     private static Auth.AuthSettings AuthSettingsFor()
