@@ -282,7 +282,7 @@ function buildImage(resolved, scope, c, now) {
   const layout = layoutTree(resolved.tree, resolved.collapsed, {
     ...ctx.node,
     direction: s.direction,
-    offsets: s.cardOffsets[s.direction],
+    positions: s.cardPositions[s.direction],
   });
   const label = scopeLabel(scope, s.tree, c);
   const stamp = isoLocal(now).replace('T', ' ').slice(0, 19);

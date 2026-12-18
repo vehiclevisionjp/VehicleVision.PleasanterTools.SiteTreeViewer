@@ -68,10 +68,10 @@ test('左から右へ配置し、カードの大きさと兄弟の順序を保�
 });
 
 test('カードの移動を接続線と表示範囲に反映する', () => {
-  const offsets = new Map([[2, { x: -180, y: -140 }]]);
+  const positions = new Map([[2, { x: -120, y: 0 }]]);
   const tree = buildTree(sample);
   const automatic = layoutTree(tree, new Set(), opt);
-  const layout = layoutTree(tree, new Set(), { ...opt, offsets });
+  const layout = layoutTree(tree, new Set(), { ...opt, positions });
   const card = layout.index.get(2);
   assert.deepEqual([card.x, card.y], [-120, 0]);
   assert.deepEqual(layout.index.get(1), automatic.index.get(1));
@@ -81,6 +81,8 @@ test('カードの移動を接続線と表示範囲に反映する', () => {
   assert.equal(edge.y2, card.y + card.h + 8);
   const transform = fitTransform(layout, { w: 1000, h: 600 }, 24);
   assert.ok(card.x * transform.k + transform.x >= 24);
+  const collapsed = layoutTree(tree, new Set([2]), { ...opt, positions });
+  assert.deepEqual([collapsed.index.get(2).x, collapsed.index.get(2).y], [card.x, card.y]);
 });
 
 test('既定は深さ 2 まで開く', () => {

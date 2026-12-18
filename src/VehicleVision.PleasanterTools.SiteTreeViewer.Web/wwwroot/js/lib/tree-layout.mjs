@@ -89,10 +89,10 @@ export function defaultCollapsed(tree, depth = 2) {
  * 座標を計算する。x・y はカードの左上。
  * @param {object} tree buildTree の結果
  * @param {Set<number>} collapsed 閉じているノード
- * @param {{nodeW:number,nodeH:number,gapX:number,gapY:number,direction?:'down'|'right',offsets?:Map<number,{x:number,y:number}>}} opt
+ * @param {{nodeW:number,nodeH:number,gapX:number,gapY:number,direction?:'down'|'right',positions?:Map<number,{x:number,y:number}>}} opt
  */
 export function layoutTree(tree, collapsed, opt) {
-  const { nodeW, nodeH, gapX, gapY, direction = 'down', offsets } = opt;
+  const { nodeW, nodeH, gapX, gapY, direction = 'down', positions } = opt;
   const horizontal = direction === 'right';
   const depthAxis = horizontal ? 'x' : 'y';
   const leafAxis = horizontal ? 'y' : 'x';
@@ -126,10 +126,10 @@ export function layoutTree(tree, collapsed, opt) {
   let right = -Infinity;
   let bottom = -Infinity;
   for (const p of placed) {
-    const offset = offsets?.get(p.id);
-    if (offset) {
-      p.x += offset.x;
-      p.y += offset.y;
+    const position = positions?.get(p.id);
+    if (position) {
+      p.x = position.x;
+      p.y = position.y;
     }
     left = Math.min(left, p.x);
     top = Math.min(top, p.y);

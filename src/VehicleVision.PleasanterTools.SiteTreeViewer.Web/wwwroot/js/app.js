@@ -1,6 +1,7 @@
 // サイトツリービューアの画面。ベース（樹形図・開閉・検索・パン／ズーム）は、レイヤーの種類を知らない。
 // レイヤーが返した「印」を、サイト ID をキーに重ねるだけ（lib/layers.mjs の registerLayer で画面側の登録）。
 import { buildTree, cullNodes, defaultCollapsed, expandAncestors, findMatches, fitTransform, layoutTree } from './lib/tree-layout.mjs';
+import { treePreferences } from './lib/tree-preferences.mjs';
 import { hullPathForRects } from './lib/hull.mjs';
 import { fitText } from './lib/text-fit.mjs';
 import { getLayerUi, mergeMarks } from './lib/layers.mjs';
@@ -48,13 +49,14 @@ const TENANT_KEY = 'vv-sitetreeviewer-tenant';
 const tenant = { id: null }; // 切り替えで選んだテナント（API の tenantId。サーバーが、見てよいかを確かめる）
 const $ = (id) => document.getElementById(id);
 const svg = $('canvas');
+let preferences;
 
 const state = {
   tree: null,
   collapsed: new Set(),
   layout: null,
-  direction: $('tree-direction').value,
-  cardOffsets: { down: new Map(), right: new Map() },
+  direction: 'down',
+  cardPositions: { down: new Map(), right: new Map() },
   selected: null,
   matches: [],
   matchIndex: -1,
@@ -109,6 +111,13 @@ async function boot() {
     renderLayerButtons();
     state.tree = buildTree(tree.sites, tree.gone);
     state.collapsed = defaultCollapsed(state.tree, 2);
+    preferences = treePreferences(tenant.id);
+    state.direction = preferences.readDirection();
+    $('tree-direction').value = state.direction;
+    for (const direction of Object.keys(state.cardPositions)) {
+      state.cardPositions[direction] = new Map([...preferences.readPositions(direction)]
+        .filter(([id]) => state.tree.nodes.has(id)));
+    }
     relayout();
     fit();
     setStatus(tree.sites.length === 0 ? 'サイトがありません' : '');
@@ -390,9 +399,9 @@ function renderLegend() {
 // ---- レイアウト・描画 -----------------------------------------------------
 function relayout() {
   const { direction } = state;
-  const offsets = state.cardOffsets[direction];
-  state.layout = layoutTree(state.tree, state.collapsed, { ...NODE, direction, offsets });
-  $('tree-reset-positions').disabled = offsets.size === 0;
+  const positions = state.cardPositions[direction];
+  state.layout = layoutTree(state.tree, state.collapsed, { ...NODE, direction, positions });
+  $('tree-reset-positions').disabled = positions.size === 0;
 }
 
 function viewport() {
@@ -689,22 +698,23 @@ function startCardDrag(target) {
     return null;
   }
   const id = Number(card.dataset.id);
-  const offsets = state.cardOffsets[state.direction];
-  const initial = offsets.get(id) ?? { x: 0, y: 0 };
-  return (dx, dy) => {
-    const offset = { x: initial.x + dx, y: initial.y + dy };
-    if (Math.hypot(offset.x, offset.y) < 0.01) {
-      offsets.delete(id);
-    } else {
-      offsets.set(id, offset);
-    }
-    if (dragFrame == null) {
-      dragFrame = requestAnimationFrame(() => {
-        dragFrame = null;
-        relayout();
-        render();
-      });
-    }
+  const direction = state.direction;
+  const positions = state.cardPositions[direction];
+  const initial = state.layout.index.get(id);
+  return {
+    move(dx, dy) {
+      positions.set(id, { x: initial.x + dx, y: initial.y + dy });
+      if (dragFrame == null) {
+        dragFrame = requestAnimationFrame(() => {
+          dragFrame = null;
+          relayout();
+          render();
+        });
+      }
+    },
+    end() {
+      preferences.savePosition(direction, id, positions.get(id));
+    },
   };
 }
 
@@ -754,11 +764,13 @@ function bindEvents() {
   $('zoom-fit').addEventListener('click', fit);
   $('tree-direction').addEventListener('change', (e) => {
     state.direction = e.target.value;
+    preferences.saveDirection(state.direction);
     relayout();
     fit();
   });
   $('tree-reset-positions').addEventListener('click', () => {
-    state.cardOffsets[state.direction].clear();
+    state.cardPositions[state.direction].clear();
+    preferences.resetPositions(state.direction);
     relayout();
     fit();
   });

@@ -16,7 +16,7 @@ export function zoomedTransform(t, factor, cx, cy, minK = 0.15, maxK = 2.5) {
  * @param {(t:{x:number,y:number,k:number})=>void} o.setTransform
  * @param {(target:Element)=>void} o.onActivate
  * @param {()=>void} o.onChange 位置・倍率が変わった（省略描画の更新を予約する）
- * @param {(target:Element)=>((dx:number,dy:number)=>void)|null} [o.startTargetDrag] 対象を動かせるとき、ワールド座標での移動量を受け取る関数を返す
+ * @param {(target:Element)=>{move:(dx:number,dy:number)=>void,end:()=>void}|null} [o.startTargetDrag] 対象の移動量と終了を受け取る処理
  */
 export function attachPanZoom({ svg, worldId, getTransform, setTransform, onActivate, onChange, startTargetDrag, minK = 0.15, maxK = 2.5 }) {
   const apply = (t) => {
@@ -25,12 +25,21 @@ export function attachPanZoom({ svg, worldId, getTransform, setTransform, onActi
     onChange();
   };
   let drag = null;
+  const finish = () => {
+    const current = drag;
+    drag = null;
+    svg.classList.remove('is-panning');
+    if (current.moved) {
+      current.targetDrag?.end();
+    }
+    return current;
+  };
   svg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || drag) {
       return;
     }
     const t = getTransform();
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: t.x, ty: t.y, k: t.k, moved: false, target: e.target, moveTarget: startTargetDrag?.(e.target) };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: t.x, ty: t.y, k: t.k, moved: false, target: e.target, targetDrag: startTargetDrag?.(e.target) };
   });
   svg.addEventListener('pointermove', (e) => {
     if (drag?.id !== e.pointerId) {
@@ -43,8 +52,8 @@ export function attachPanZoom({ svg, worldId, getTransform, setTransform, onActi
       svg.classList.add('is-panning');
       svg.setPointerCapture(e.pointerId);
     }
-    if (drag.moved && drag.moveTarget) {
-      drag.moveTarget(dx / drag.k, dy / drag.k);
+    if (drag.moved && drag.targetDrag) {
+      drag.targetDrag.move(dx / drag.k, dy / drag.k);
     } else if (drag.moved) {
       apply({ ...getTransform(), x: drag.tx + dx, y: drag.ty + dy });
     }
@@ -53,11 +62,8 @@ export function attachPanZoom({ svg, worldId, getTransform, setTransform, onActi
     if (drag?.id !== e.pointerId) {
       return;
     }
-    const wasClick = !drag.moved;
-    const target = drag.target;
-    drag = null;
-    svg.classList.remove('is-panning');
-    if (wasClick) {
+    const { moved, target } = finish();
+    if (!moved) {
       onActivate(target);
     }
     if (e.pointerId != null && svg.hasPointerCapture?.(e.pointerId)) {
@@ -66,8 +72,7 @@ export function attachPanZoom({ svg, worldId, getTransform, setTransform, onActi
   });
   const cancelDrag = (e) => {
     if (drag?.id === e.pointerId) {
-      drag = null;
-      svg.classList.remove('is-panning');
+      finish();
     }
   };
   svg.addEventListener('pointercancel', cancelDrag);
@@ -83,7 +88,7 @@ export function attachPanZoom({ svg, worldId, getTransform, setTransform, onActi
   });
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
-    if (drag?.moveTarget) {
+    if (drag?.targetDrag) {
       return;
     }
     const r = svg.getBoundingClientRect();
