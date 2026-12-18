@@ -78,7 +78,7 @@ text{font-family:${FONT_BODY}}
 /**
  * ツリー（layoutTree の結果）を、単体で開ける SVG の文字列にする。
  * @param {object} p
- * @param {{nodes:object[],edges:object[],width:number,height:number}} p.layout layoutTree の結果（x・y はカードの左上）
+ * @param {{nodes:object[],edges:object[],left?:number,top?:number,width:number,height:number}} p.layout layoutTree の結果（x・y はカードの左上）
  * @param {Map<number,object>} p.marks サイト ID → 合成した印（mergeMarks の結果）
  * @param {Map<string,string>} p.groupColors まとまりのキー → トークン名（例 `--color-chart-1`）
  * @param {Record<string,string>} p.palette トークン名 → `#rrggbb`（PALETTE_KEYS を全部）
@@ -109,9 +109,9 @@ export function buildTreeSvg(p) {
   const head = headerSvg(p, c, col, pad);
   const contentW = Math.max(layout.width, head.minWidth);
   const width = Math.ceil(contentW + pad * 2);
-  const ox = pad + (contentW - layout.width) / 2;
-  const oy = pad + head.height;
-  const height = Math.ceil(oy + layout.height + pad);
+  const ox = pad + (contentW - layout.width) / 2 - (layout.left ?? 0);
+  const oy = pad + head.height - (layout.top ?? 0);
+  const height = Math.ceil(pad + head.height + layout.height + pad);
 
   // まとまり（点線の輪郭）
   const byGroup = new Map();
