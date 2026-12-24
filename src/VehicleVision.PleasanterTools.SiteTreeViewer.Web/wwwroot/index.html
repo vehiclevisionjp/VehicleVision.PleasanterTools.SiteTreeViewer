@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/biikurun-icon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/biikurun-icon-180.png">
   <title>サイトツリービューア</title>
   <script src="js/vendor/app-theme-init.js" data-key="vv-sitetreeviewer-theme"></script>
   <link rel="stylesheet" href="vendor/uikit.min.css">
@@ -25,7 +26,7 @@
 <body>
   <a class="skip-link" href="#main-content">本文へ移動</a>
   <header class="vv-header vv-app-header">
-    <span class="vv-brand"><span class="material-symbols-rounded" aria-hidden="true">account_tree</span><span>サイトツリービューア</span></span>
+    <span class="vv-brand"><img class="vv-brand-icon" src="icons/biikurun-icon-32.png" width="32" height="32" alt=""><span>サイトツリービューア</span></span>
     <nav class="vv-global-nav" id="views" aria-label="ビュー"></nav>
     <div class="vv-header-tools">
       <label class="stv-tenant" id="tenant-box" hidden><span class="material-symbols-rounded" aria-hidden="true">domain</span><span class="visually-hidden">テナント</span><select class="vv-select" id="tenant"></select></label>
@@ -61,15 +62,15 @@
           </select>
         </label>
         <div class="stv-zoom" role="group" aria-label="表示">
-          <button type="button" class="vv-btn vv-btn-sm" id="zoom-out" aria-label="縮小" title="縮小"><span class="material-symbols-rounded" aria-hidden="true">remove</span></button>
-          <button type="button" class="vv-btn vv-btn-sm" id="zoom-in" aria-label="拡大" title="拡大"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
-          <button type="button" class="vv-btn vv-btn-sm" id="zoom-fit" aria-label="全体を表示" title="全体を表示"><span class="material-symbols-rounded" aria-hidden="true">fit_screen</span></button>
-          <button type="button" class="vv-btn vv-btn-sm" id="tree-reset-positions" aria-label="カードを自動配置に戻す" title="カードを自動配置に戻す" disabled><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span></button>
-          <button type="button" class="vv-btn vv-btn-sm" id="expand-all" aria-label="すべて開く" title="すべて開く"><span class="material-symbols-rounded" aria-hidden="true">unfold_more</span></button>
-          <button type="button" class="vv-btn vv-btn-sm" id="collapse-all" aria-label="深さ 2 までに閉じる" title="深さ 2 までに閉じる"><span class="material-symbols-rounded" aria-hidden="true">unfold_less</span></button>
+          <button type="button" class="vv-icon-btn" id="zoom-out" aria-label="縮小" title="縮小"><span class="material-symbols-rounded" aria-hidden="true">remove</span></button>
+          <button type="button" class="vv-icon-btn" id="zoom-in" aria-label="拡大" title="拡大"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
+          <button type="button" class="vv-icon-btn" id="zoom-fit" aria-label="全体を表示" title="全体を表示"><span class="material-symbols-rounded" aria-hidden="true">fit_screen</span></button>
+          <button type="button" class="vv-icon-btn" id="tree-reset-positions" aria-label="カードを自動配置に戻す" title="カードを自動配置に戻す" disabled><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span></button>
+          <button type="button" class="vv-icon-btn" id="expand-all" aria-label="すべて開く" title="すべて開く"><span class="material-symbols-rounded" aria-hidden="true">unfold_more</span></button>
+          <button type="button" class="vv-icon-btn" id="collapse-all" aria-label="深さ 2 までに閉じる" title="深さ 2 までに閉じる"><span class="material-symbols-rounded" aria-hidden="true">unfold_less</span></button>
         </div>
         <div class="stv-export" role="group" aria-label="書き出し">
-          <button type="button" class="vv-btn vv-btn-sm" id="export-open" aria-label="書き出し（SVG・PNG・CSV・JSON）" title="書き出し（SVG・PNG・CSV・JSON）"><span class="material-symbols-rounded" aria-hidden="true">download</span></button>
+          <button type="button" class="vv-icon-btn" id="export-open" aria-label="書き出し（SVG・PNG・CSV・JSON）" title="書き出し（SVG・PNG・CSV・JSON）"><span class="material-symbols-rounded" aria-hidden="true">download</span></button>
         </div>
       </div>
       <div class="stv-layer-options" id="layer-options" hidden></div>
@@ -100,12 +101,12 @@
         </label>
         <span class="stv-search-count" id="er-search-count" aria-live="polite"></span>
         <div class="stv-zoom" role="group" aria-label="表示">
-          <button type="button" class="vv-btn vv-btn-sm" id="er-zoom-out" aria-label="縮小" title="縮小"><span class="material-symbols-rounded" aria-hidden="true">remove</span></button>
-          <button type="button" class="vv-btn vv-btn-sm" id="er-zoom-in" aria-label="拡大" title="拡大"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
-          <button type="button" class="vv-btn vv-btn-sm" id="er-zoom-fit" aria-label="全体を表示" title="全体を表示"><span class="material-symbols-rounded" aria-hidden="true">fit_screen</span></button>
+          <button type="button" class="vv-icon-btn" id="er-zoom-out" aria-label="縮小" title="縮小"><span class="material-symbols-rounded" aria-hidden="true">remove</span></button>
+          <button type="button" class="vv-icon-btn" id="er-zoom-in" aria-label="拡大" title="拡大"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
+          <button type="button" class="vv-icon-btn" id="er-zoom-fit" aria-label="全体を表示" title="全体を表示"><span class="material-symbols-rounded" aria-hidden="true">fit_screen</span></button>
         </div>
         <div class="stv-export" role="group" aria-label="書き出し">
-          <button type="button" class="vv-btn vv-btn-sm" id="er-export-open" aria-label="ER 図の書き出し（SVG・PNG）" title="ER 図の書き出し（SVG・PNG）"><span class="material-symbols-rounded" aria-hidden="true">download</span></button>
+          <button type="button" class="vv-icon-btn" id="er-export-open" aria-label="ER 図の書き出し（SVG・PNG）" title="ER 図の書き出し（SVG・PNG）"><span class="material-symbols-rounded" aria-hidden="true">download</span></button>
         </div>
       </div>
       <div class="stv-layer-options" hidden></div>
