@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/biikurun-icon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/biikurun-icon-180.png">
   <title>サイトツリービューア</title>
@@ -25,16 +26,15 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">本文へ移動</a>
-  <header class="vv-header vv-app-header">
-    <span class="vv-brand"><img class="vv-brand-icon" src="icons/biikurun-icon-32.png" width="32" height="32" alt=""><span>サイトツリービューア</span></span>
+  <header class="vv-header vv-app-header vv-app-header-surface">
+    <span class="vv-brand">サイトツリービューア</span>
     <nav class="vv-global-nav" id="views" aria-label="ビュー"></nav>
     <div class="vv-header-tools">
       <label class="stv-tenant" id="tenant-box" hidden><span class="material-symbols-rounded" aria-hidden="true">domain</span><span class="visually-hidden">テナント</span><select class="vv-select" id="tenant"></select></label>
       <div id="session" hidden style="display:flex;align-items:center;gap:.5rem">
-        <span class="material-symbols-rounded" aria-hidden="true">person</span>
         <span id="session-user"></span>
-        <a class="vv-btn vv-btn-secondary" id="account" href="account/" hidden><span class="material-symbols-rounded" aria-hidden="true">manage_accounts</span> アカウント</a>
-        <button type="button" class="vv-btn vv-btn-secondary" id="logout"><span class="material-symbols-rounded" aria-hidden="true">logout</span> ログアウト</button>
+        <a class="vv-btn vv-btn-secondary" id="account" href="account/" hidden>アカウント</a>
+        <button type="button" class="vv-btn vv-btn-secondary" id="logout">ログアウト</button>
       </div>
       <div class="vv-segmented" role="group" aria-label="表示テーマ">
         <button type="button" data-theme-set="light" aria-pressed="true">ライト</button>
