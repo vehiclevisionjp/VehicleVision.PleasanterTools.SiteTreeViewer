@@ -80,6 +80,24 @@ public sealed class AuthFlowTests
         Assert.DoesNotContain("pleasanter.invalid", methods, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("favicon.svg", "image/svg+xml")]
+    [InlineData("biikurun-icon-32.png", "image/png")]
+    [InlineData("biikurun-icon-180.png", "image/png")]
+    public async Task The_login_page_serves_its_product_icons_without_a_session(string fileName, string mediaType)
+    {
+        using var app = new AppFixture();
+        using var client = app.NewClient();
+
+        using var login = await client.SendAsync(Get("/login/", accept: "text/html"));
+        login.EnsureSuccessStatusCode();
+        Assert.Contains($"href=\"icons/{fileName}\"", await login.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        using var image = await client.SendAsync(Get($"/login/icons/{fileName}", accept: mediaType));
+        Assert.Equal(HttpStatusCode.OK, image.StatusCode);
+        Assert.Equal(mediaType, image.Content.Headers.ContentType?.MediaType);
+    }
+
     [Fact]
     public async Task A_tenant_administrator_is_signed_in_and_gets_a_hardened_session_cookie()
     {
