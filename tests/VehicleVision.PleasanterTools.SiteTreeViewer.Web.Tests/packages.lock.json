@@ -906,7 +906,7 @@
           "ITfoxtec.Identity.Saml2.MvcCore": "[4.23.1, )",
           "VehicleVision.PleasanterTools.Core.Web": "[0.8.0, )",
           "VehicleVision.PleasanterTools.SessionLink": "[0.8.0, )",
-          "VehicleVision.PleasanterTools.SiteTreeViewer.Core": "[0.1.0, )"
+          "VehicleVision.PleasanterTools.SiteTreeViewer.Core": "[0.1.2, )"
         }
       },
       "vehiclevision.pleasantertools.sitetreeviewer.core": {
