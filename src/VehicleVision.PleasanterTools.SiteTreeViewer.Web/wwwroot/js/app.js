@@ -150,7 +150,7 @@ async function initTenant() {
 // ---- ビュー --------------------------------------------------------------
 function renderViews(views) {
   $('views').innerHTML = views
-    .map((v) => `<a href="#${esc(v.id)}" data-view="${esc(v.id)}"><span class="material-symbols-rounded" aria-hidden="true" style="vertical-align:middle;font-size:20px">${esc(v.icon)}</span> ${esc(v.name)}</a>`)
+    .map((v) => `<a href="#${esc(v.id)}" data-view="${esc(v.id)}">${esc(v.name)}</a>`)
     .join('');
 }
 
