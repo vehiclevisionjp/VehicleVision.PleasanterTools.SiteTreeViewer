@@ -77,6 +77,7 @@
 .vv-header .vv-icon-btn { border-color: var(--color-primary-edge); }
 .vv-header .vv-icon-btn:hover { background: var(--color-primary-hover); }
 .vv-header :focus-visible { outline-color: var(--color-on-fill); }   /* 鉄紺の上は白いリング */
+.vv-icon-btn:disabled, .vv-header .vv-icon-btn:disabled { background: var(--color-bg); color: var(--color-text-muted); border-color: var(--color-border); cursor: not-allowed; }
 .vv-brand { font-family: var(--font-heading); font-weight: 700; text-decoration: none; }
 .vv-spacer { flex: 1; }
 .vv-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 56px); }
