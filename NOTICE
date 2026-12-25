@@ -61,6 +61,7 @@ SAML（方式 3。認証の第 2 段階、Issue #13 で追加。Web プロジェ
   Material Symbols Rounded — Apache-2.0 — https://github.com/google/material-design-icons
   Zen Kaku Gothic New・Zen Maru Gothic などの Web フォント — SIL Open Font License 1.1（wwwroot/fonts/app/ の各ライセンスと SOURCE.json）
   デザインのトークンと CSS・app-theme.js — VehicleVision.DesignReference 2.6（自社。コミット cbea7a2348cbd2709a5764cb1fc7a150fe9b3c32。出どころは wwwroot/fonts/app/SOURCE.json）
+  びぃくるんの製品アイコン — VehicleVision.DesignReference（自社。コミット 9b4c7daf2d8294e62dae8c2b4afdb966b7c99677 の assets/icons/favicon.svg と biikurun-icon-{32,180}.png）
 
 テスト用の直接依存（配布物には含めない）:
 Microsoft.NET.Test.Sdk — MIT
