@@ -35,9 +35,9 @@
       },
       "VehicleVision.PleasanterTools.SessionLink": {
         "type": "Direct",
-        "requested": "[0.7.0, )",
-        "resolved": "0.7.0",
-        "contentHash": "Mtz6JLH5+YWNRosGaZcsrKB9fPrtgZsuXxKPuA6wsf+GLEBLz9yozycqUbStVWixcJjoWsJ8IRkFkbz+5uV7iw=="
+        "requested": "[0.8.0, )",
+        "resolved": "0.8.0",
+        "contentHash": "cEcIMlMEGlR3t7k4/idmGd749GxiZD0jM0QMmeweoB+++jyjD4HD6V9NPFqykGl+2kiGU1bWl7sDmnTV0G9Okg=="
       },
       "Dapper": {
         "type": "Transitive",
@@ -405,8 +405,8 @@
       },
       "VehicleVision.PleasanterTools.Core.Contracts": {
         "type": "Transitive",
-        "resolved": "0.3.0",
-        "contentHash": "aT4Wcu5MLXPrjABgYxouG554A62lCNAtu90Xq67zXBEZW/fsUMuYY+X26I8LNiz/RGyIlkymp4aKihPLudHaIQ=="
+        "resolved": "0.8.0",
+        "contentHash": "OVTm9oNOfLve48U/oDgXZIUVTUvaVPPZY1MWuawN5H36DO4OYYRthUiyOArV3S/VUOFNSOKxhQI6azXvNODWpw=="
       },
       "VehicleVision.PleasanterTools.Core.Data": {
         "type": "Transitive",
@@ -435,17 +435,17 @@
       },
       "VehicleVision.PleasanterTools.DotNetClient": {
         "type": "Transitive",
-        "resolved": "0.7.0",
-        "contentHash": "9B7c+rIhFI/MlvqBv1C8LwH0t5JwIAI14dG+eQVom6Ha2050hBnLxOwsbr5VwqixHOXDBj5tSIvklUtgmnUZSA==",
+        "resolved": "0.7.1",
+        "contentHash": "rSCPlX9t90perY1F4okwx7eIBai6ZJ/stb5MGwEycOQMNPDVOTV4JXWRX3eUpxWQguEEzfsvu8GQ9q6zoRWtRA==",
         "dependencies": {
-          "VehicleVision.PleasanterTools.Core.Contracts": "0.3.0"
+          "VehicleVision.PleasanterTools.Core.Contracts": "0.8.0"
         }
       },
       "vehiclevision.pleasantertools.sitetreeviewer.core": {
         "type": "Project",
         "dependencies": {
           "VehicleVision.PleasanterTools.Core.Data": "[0.8.0, )",
-          "VehicleVision.PleasanterTools.DotNetClient": "[0.7.0, )"
+          "VehicleVision.PleasanterTools.DotNetClient": "[0.7.1, )"
         }
       }
     }
